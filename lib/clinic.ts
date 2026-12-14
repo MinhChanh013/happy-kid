@@ -1,0 +1,39 @@
+export const clinic = {
+  name: "Phòng khám nhi Happy Kid",
+  brandName: "Happy Kids",
+  doctorName: "Bác sĩ Nguyễn Hoàng Thế Nhân",
+  doctorShort: "BS. Nguyễn Hoàng Thế Nhân",
+  city: "Quy Nhơn Đông",
+  province: "Gia Lai",
+  address: "03 Lương Nhữ Hộc, P. Quy Nhơn Đông, T. Gia Lai",
+  mapQuery: "03 Lương Nhữ Hộc, Phường Quy Nhơn Đông, Gia Lai, Vietnam",
+  phone: "0935602206",
+  hotlineDisplay: "093 560 22 06",
+  email: "bsthenhan.bvcotecbinhdinh@gmail.com",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  social: {
+    facebook: "https://www.facebook.com/profile.php?id=100089044382795",
+    zalo: "https://zalo.me/0935602206"
+  },
+  hours: "Thứ 2 – Thứ 7: 08:00 – 17:00"
+} as const;
+
+export function clinicMapEmbedSrc(): string {
+  const q = encodeURIComponent(clinic.mapQuery);
+  return `https://www.google.com/maps?q=${q}&hl=vi&z=17&output=embed`;
+}
+
+export function clinicMapDirectionsUrl(): string {
+  const q = encodeURIComponent(clinic.mapQuery);
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+
+export const seoKeywords = [
+  "Phòng khám nhi Happy Kid",
+  "Phòng khám nhi Quy Nhơn",
+  "Phòng khám Nhi",
+  "Happy Kid",
+  "Nguyễn Hoàng Thế Nhân",
+  "Bác sĩ Nguyễn Hoàng Thế Nhân",
+  "Quy Nhơn"
+];
