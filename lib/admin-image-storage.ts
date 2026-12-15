@@ -9,8 +9,31 @@ const LOCAL_PUBLIC_DIR: Record<AdminImageFolder, string> = {
   doctors: "images/doctors"
 };
 
+/** Store id from dashboard (OIDC) — có thể prefix tuỳ cấu hình connection. */
+export function resolveBlobStoreId(): string | undefined {
+  const id =
+    process.env.BLOB_STORE_ID?.trim() ||
+    process.env.BLOB_READ_WRITE_TOKEN_STORE_ID?.trim();
+  return id || undefined;
+}
+
 export function isAdminImageBlobEnabled() {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) return true;
+  if (process.env.VERCEL === "1" && resolveBlobStoreId()) return true;
+  return false;
+}
+
+function useVercelBlobRuntime() {
+  return Boolean(process.env.VERCEL === "1" && isAdminImageBlobEnabled());
+}
+
+/** OIDC dùng store id; token tĩnh thì SDK đọc BLOB_READ_WRITE_TOKEN. */
+function blobStoreOptions() {
+  const storeId = resolveBlobStoreId();
+  if (storeId && !process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return { storeId };
+  }
+  return {};
 }
 
 export function isVercelBlobUrl(src: string) {
@@ -20,7 +43,7 @@ export function isVercelBlobUrl(src: string) {
 
 export function adminImageUploadConfigError(): string | null {
   if (process.env.VERCEL === "1" && !isAdminImageBlobEnabled()) {
-    return "Chưa cấu hình Vercel Blob (BLOB_READ_WRITE_TOKEN). Thêm Blob Store trên Vercel và gán token cho project.";
+    return "Chưa kết nối Vercel Blob với project. Vào Storage → Blob → Connect project, rồi Redeploy.";
   }
   return null;
 }
@@ -35,11 +58,12 @@ export async function saveAdminImageFile(
 
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  if (isAdminImageBlobEnabled()) {
+  if (useVercelBlobRuntime() || process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
     const blob = await put(`${folder}/${fileName}`, buffer, {
       access: "public",
       contentType: file.type || undefined,
-      addRandomSuffix: false
+      addRandomSuffix: false,
+      ...blobStoreOptions()
     });
     return `${blob.url}?v=${Date.now()}`;
   }
@@ -68,7 +92,7 @@ export async function deleteAdminImageUrl(src: string | null | undefined) {
   if (isVercelBlobUrl(bare)) {
     if (!isAdminImageBlobEnabled()) return;
     try {
-      await del(bare);
+      await del(bare, blobStoreOptions());
     } catch (e) {
       console.warn("[admin-image-storage] blob del failed:", bare, e);
     }
