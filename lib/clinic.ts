@@ -1,3 +1,17 @@
+/** Canonical site URL for SEO (sitemap, robots, Open Graph). */
+export function resolvePublicSiteUrl(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (production) return `https://${production.replace(/\/$/, "")}`;
+
+  const vercel = process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
+
+  return "http://localhost:3000";
+}
+
 export const clinic = {
   name: "Phòng khám nhi Happy Kid",
   brandName: "Happy Kids",
@@ -10,7 +24,9 @@ export const clinic = {
   phone: "0935602206",
   hotlineDisplay: "093 560 22 06",
   email: "bsthenhan.bvcotecbinhdinh@gmail.com",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  get siteUrl() {
+    return resolvePublicSiteUrl();
+  },
   social: {
     facebook: "https://www.facebook.com/profile.php?id=100089044382795",
     zalo: "https://zalo.me/0935602206"
