@@ -4,8 +4,8 @@ import {
   saveAdminImageFile
 } from "@/lib/admin-image-storage";
 
-export const SITE_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
+export { SITE_IMAGE_MAX_BYTES, validateSiteImageFile } from "@/lib/site-image-validation";
+
 const SITE_UPLOAD_PUBLIC_PREFIX = "/images/site/";
 
 export function stripSiteImageCacheBust(url: string) {
@@ -47,16 +47,6 @@ export function extForImageMime(mime: string) {
   if (mime === "image/png") return ".png";
   if (mime === "image/webp") return ".webp";
   return ".jpg";
-}
-
-export function validateSiteImageFile(file: File) {
-  if (!ALLOWED.has(file.type)) {
-    return "Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.";
-  }
-  if (file.size > SITE_IMAGE_MAX_BYTES) {
-    return "Ảnh tối đa 3MB.";
-  }
-  return null;
 }
 
 export async function saveSiteImageFile(key: string, file: File): Promise<string> {

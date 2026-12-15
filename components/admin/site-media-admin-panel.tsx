@@ -13,7 +13,7 @@ import {
   uploadImageViaBlobClient
 } from "@/lib/admin-blob-client-upload";
 import { siteMediaBlobPathname } from "@/lib/admin-blob-path";
-import { validateSiteImageFile } from "@/lib/save-site-image";
+import { validateSiteImageFile } from "@/lib/site-image-validation";
 
 export function SiteMediaAdminPanel() {
   const [items, setItems] = useState<SiteMedia[]>([]);

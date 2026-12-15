@@ -1,3 +1,5 @@
+import "server-only";
+
 import { del, put } from "@vercel/blob";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
