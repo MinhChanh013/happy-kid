@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, RotateCcw, Save } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Save } from "lucide-react";
+import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminWeekNavToolbar } from "@/components/admin/admin-week-nav-toolbar";
 import { ClinicDatePicker } from "@/components/clinic-date-picker";
@@ -37,7 +38,17 @@ export default function HomeWeekScheduleAdminPage() {
   const [openFilter, setOpenFilter] = useState<"all" | "open" | "closed">("all");
   const [weekdayFilter, setWeekdayFilter] = useState<string>("all");
   const [noteQuery, setNoteQuery] = useState("");
+  const [draftOpenFilter, setDraftOpenFilter] = useState<"all" | "open" | "closed">("all");
+  const [draftWeekdayFilter, setDraftWeekdayFilter] = useState<string>("all");
+  const [draftNoteQuery, setDraftNoteQuery] = useState("");
   const [jumpDate, setJumpDate] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
+
+  const filtersDirty =
+    draftOpenFilter !== openFilter ||
+    draftWeekdayFilter !== weekdayFilter ||
+    draftNoteQuery !== noteQuery;
 
   const visibleDays = useMemo(() => {
     const q = noteQuery.trim().toLowerCase();
@@ -55,8 +66,10 @@ export default function HomeWeekScheduleAdminPage() {
       });
   }, [days, openFilter, weekdayFilter, noteQuery]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    const background = options?.background && hasLoadedRef.current;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError("");
     setSaved(false);
     try {
@@ -70,16 +83,33 @@ export default function HomeWeekScheduleAdminPage() {
           note: d.note ?? ""
         }))
       );
+      hasLoadedRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi tải dữ liệu.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [weekStart]);
 
   useEffect(() => {
-    load();
+    load({ background: hasLoadedRef.current });
   }, [load]);
+
+  function applyFilters() {
+    setOpenFilter(draftOpenFilter);
+    setWeekdayFilter(draftWeekdayFilter);
+    setNoteQuery(draftNoteQuery);
+  }
+
+  function resetFilters() {
+    setDraftOpenFilter("all");
+    setDraftWeekdayFilter("all");
+    setDraftNoteQuery("");
+    setOpenFilter("all");
+    setWeekdayFilter("all");
+    setNoteQuery("");
+  }
 
   function shiftWeek(delta: number) {
     setWeekStart((w) => addDaysYmd(w, delta * 7));
@@ -131,12 +161,21 @@ export default function HomeWeekScheduleAdminPage() {
           <h2>Bộ lọc lịch tuần (trang chủ)</h2>
           <p className="admin-muted">
             Hiển thị {visibleDays.length}/{days.length} ngày sau lọc
+            {refreshing ? (
+              <>
+                {" "}
+                · <Loader2 className="spin" size={14} aria-hidden /> đang tải lại…
+              </>
+            ) : null}
           </p>
         </div>
         <div className="admin-filters__grid">
           <label className="admin-filters__field">
             <span>Trạng thái mở cửa</span>
-            <select value={openFilter} onChange={(e) => setOpenFilter(e.target.value as typeof openFilter)}>
+            <select
+              value={draftOpenFilter}
+              onChange={(e) => setDraftOpenFilter(e.target.value as typeof draftOpenFilter)}
+            >
               <option value="all">Tất cả</option>
               <option value="open">Chỉ ngày mở khám</option>
               <option value="closed">Chỉ ngày nghỉ</option>
@@ -144,7 +183,7 @@ export default function HomeWeekScheduleAdminPage() {
           </label>
           <label className="admin-filters__field">
             <span>Thứ trong tuần</span>
-            <select value={weekdayFilter} onChange={(e) => setWeekdayFilter(e.target.value)}>
+            <select value={draftWeekdayFilter} onChange={(e) => setDraftWeekdayFilter(e.target.value)}>
               <option value="all">Cả tuần</option>
               <option value="1">Thứ 2</option>
               <option value="2">Thứ 3</option>
@@ -159,9 +198,12 @@ export default function HomeWeekScheduleAdminPage() {
             <span>Tìm trong giờ / ghi chú</span>
             <input
               type="search"
-              value={noteQuery}
-              onChange={(e) => setNoteQuery(e.target.value)}
+              value={draftNoteQuery}
+              onChange={(e) => setDraftNoteQuery(e.target.value)}
               placeholder="Ví dụ: 08:00, đặt trước, nghỉ..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyFilters();
+              }}
             />
           </label>
           <label className="admin-filters__field">
@@ -175,41 +217,36 @@ export default function HomeWeekScheduleAdminPage() {
             />
           </label>
         </div>
-        <div className="admin-filters__actions">
-          <div className="admin-filters__actions-main">
-            <button
-              type="button"
-              className="button button-blue"
-              disabled={!jumpDate}
-              onClick={() => jumpDate && setWeekStart(weekStartContainingYmd(jumpDate))}
-            >
-              Xem tuần chứa ngày này
-            </button>
-            <button type="button" className="button button-yellow" disabled={saving || loading} onClick={save}>
-              {saving ? (
-                <>
-                  <Loader2 className="spin" size={16} /> Đang lưu...
-                </>
-              ) : (
-                <>
-                  <Save size={16} /> Lưu tuần này
-                </>
-              )}
-            </button>
-          </div>
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => {
-              setOpenFilter("all");
-              setWeekdayFilter("all");
-              setNoteQuery("");
-            }}
-          >
-            <RotateCcw size={14} aria-hidden />
-            Đặt lại bộ lọc
-          </button>
-        </div>
+        <AdminFilterToolbar
+          dirty={filtersDirty}
+          reloading={refreshing}
+          onApply={applyFilters}
+          onReload={() => load({ background: true })}
+          onReset={resetFilters}
+          extraActions={
+            <>
+              <button
+                type="button"
+                className="admin-action"
+                disabled={!jumpDate}
+                onClick={() => jumpDate && setWeekStart(weekStartContainingYmd(jumpDate))}
+              >
+                Xem tuần chứa ngày này
+              </button>
+              <button type="button" className="button button-yellow" disabled={saving || loading} onClick={save}>
+                {saving ? (
+                  <>
+                    <Loader2 className="spin" size={16} /> Đang lưu...
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} /> Lưu tuần này
+                  </>
+                )}
+              </button>
+            </>
+          }
+        />
       </div>
 
       <AdminWeekNavToolbar
@@ -222,12 +259,12 @@ export default function HomeWeekScheduleAdminPage() {
       {saved && <p className="form-success">Đã lưu. Trang chủ cập nhật trong vòng ~1 phút (ISR).</p>}
       {error && <p className="form-error">{error}</p>}
 
-      {loading ? (
+      {loading && days.length === 0 ? (
         <div className="admin-loading">
           <Loader2 className="spin" size={18} /> Đang tải...
         </div>
       ) : (
-        <div className="week-admin-grid">
+        <div className={`week-admin-grid${refreshing ? " admin-table-refreshing" : ""}`}>
           {visibleDays.length === 0 ? (
             <p className="admin-muted">Không có ngày nào khớp bộ lọc — thử đổi tiêu chí.</p>
           ) : null}

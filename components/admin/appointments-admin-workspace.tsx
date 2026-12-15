@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppointmentStatus } from "@prisma/client";
-import { FileSpreadsheet, Loader2, RotateCcw } from "lucide-react";
+import { FileSpreadsheet, Loader2 } from "lucide-react";
 import { AdminFilterRangePicker } from "@/components/admin/admin-filter-range-picker";
+import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { exportAppointmentsExcel } from "@/lib/export-appointments-excel";
 import { APPOINTMENT_STATUS_OPTIONS } from "@/lib/appointment-status";
 import type { AdminTodayAppointmentRow } from "@/lib/admin-appointments";
@@ -31,15 +32,22 @@ export function AppointmentsAdminWorkspace() {
   const [statusKey, setStatusKey] = useState<"all" | AppointmentStatus>("all");
   const [doctorId, setDoctorId] = useState("all");
   const [query, setQuery] = useState("");
+  const [draftStatusKey, setDraftStatusKey] = useState<"all" | AppointmentStatus>("all");
+  const [draftDoctorId, setDraftDoctorId] = useState("all");
+  const [draftQuery, setDraftQuery] = useState("");
   const [rows, setRows] = useState<AdminTodayAppointmentRow[]>([]);
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
   const [rangeLabel, setRangeLabel] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
+  const hasLoadedRef = useRef(false);
 
-  const load = useCallback(async (from: string, to: string) => {
-    setLoading(true);
+  const load = useCallback(async (from: string, to: string, options?: { background?: boolean }) => {
+    const background = options?.background && hasLoadedRef.current;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const res = await fetch(`/api/admin/appointments?from=${from}&to=${to}`);
@@ -50,15 +58,17 @@ export function AppointmentsAdminWorkspace() {
       setRangeLabel(data.rangeLabel ?? "");
       setFromYmd(data.fromYmd ?? from);
       setToYmd(data.toYmd ?? to);
+      hasLoadedRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không tải được lịch.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    load(fromYmd, toYmd);
+    load(fromYmd, toYmd, { background: hasLoadedRef.current });
   }, [fromYmd, toYmd, load]);
 
   const filtered = useMemo(() => {
@@ -72,27 +82,76 @@ export function AppointmentsAdminWorkspace() {
     });
   }, [rows, statusKey, doctorId, query]);
 
+  const filtersDirty = useMemo(() => {
+    return (
+      draftFrom !== fromYmd ||
+      draftTo !== toYmd ||
+      draftStatusKey !== statusKey ||
+      draftDoctorId !== doctorId ||
+      draftQuery !== query
+    );
+  }, [
+    draftFrom,
+    draftTo,
+    fromYmd,
+    toYmd,
+    draftStatusKey,
+    statusKey,
+    draftDoctorId,
+    doctorId,
+    draftQuery,
+    query
+  ]);
+
   const showDateColumn = fromYmd !== toYmd;
 
-  function applyRange() {
+  function applyFilters() {
     let from = draftFrom;
     let to = draftTo;
     if (from > to) [from, to] = [to, from];
     setDraftFrom(from);
     setDraftTo(to);
-    setFromYmd(from);
-    setToYmd(to);
+    setStatusKey(draftStatusKey);
+    setDoctorId(draftDoctorId);
+    setQuery(draftQuery);
+    if (from !== fromYmd || to !== toYmd) {
+      setFromYmd(from);
+      setToYmd(to);
+    }
   }
 
   function resetFilters() {
     const t = todayYmd();
     setDraftFrom(t);
     setDraftTo(t);
+    setDraftStatusKey("all");
+    setDraftDoctorId("all");
+    setDraftQuery("");
     setFromYmd(t);
     setToYmd(t);
     setStatusKey("all");
     setDoctorId("all");
     setQuery("");
+  }
+
+  function preset(daysBack: number, daysForward = 0) {
+    const t = todayYmd();
+    const from = daysBack === 0 ? t : shiftYmd(t, -daysBack);
+    const to = daysForward === 0 ? t : shiftYmd(t, daysForward);
+    setDraftFrom(from);
+    setDraftTo(to);
+    setDraftStatusKey("all");
+    setDraftDoctorId("all");
+    setDraftQuery("");
+    setStatusKey("all");
+    setDoctorId("all");
+    setQuery("");
+    setFromYmd(from);
+    setToYmd(to);
+  }
+
+  function patchRow(id: string, patch: Partial<AdminTodayAppointmentRow>) {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
 
   async function exportExcel() {
@@ -111,16 +170,6 @@ export function AppointmentsAdminWorkspace() {
     }
   }
 
-  function preset(daysBack: number, daysForward = 0) {
-    const t = todayYmd();
-    const from = daysBack === 0 ? t : shiftYmd(t, -daysBack);
-    const to = daysForward === 0 ? t : shiftYmd(t, daysForward);
-    setDraftFrom(from);
-    setDraftTo(to);
-    setFromYmd(from);
-    setToYmd(to);
-  }
-
   return (
     <>
       <div className="admin-panel admin-filters" aria-labelledby="appt-filter-title">
@@ -130,9 +179,15 @@ export function AppointmentsAdminWorkspace() {
             {rangeLabel ? (
               <>
                 Đang xem: <b>{rangeLabel}</b> · {filtered.length}/{rows.length} lịch sau lọc
+                {refreshing ? (
+                  <>
+                    {" "}
+                    · <Loader2 className="spin" size={14} aria-hidden /> đang tải lại…
+                  </>
+                ) : null}
               </>
             ) : (
-              "Chọn khoảng thời gian và tiêu chí."
+              "Chọn tiêu chí rồi bấm Áp dụng bộ lọc hoặc Tải lại dữ liệu."
             )}
           </p>
         </div>
@@ -151,7 +206,10 @@ export function AppointmentsAdminWorkspace() {
           </label>
           <label className="admin-filters__field">
             <span>Trạng thái</span>
-            <select value={statusKey} onChange={(e) => setStatusKey(e.target.value as typeof statusKey)}>
+            <select
+              value={draftStatusKey}
+              onChange={(e) => setDraftStatusKey(e.target.value as typeof draftStatusKey)}
+            >
               <option value="all">Tất cả trạng thái</option>
               {APPOINTMENT_STATUS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -162,7 +220,7 @@ export function AppointmentsAdminWorkspace() {
           </label>
           <label className="admin-filters__field">
             <span>Bác sĩ</span>
-            <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+            <select value={draftDoctorId} onChange={(e) => setDraftDoctorId(e.target.value)}>
               <option value="all">Tất cả bác sĩ</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -175,33 +233,36 @@ export function AppointmentsAdminWorkspace() {
             <span>Tìm kiếm</span>
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={draftQuery}
+              onChange={(e) => setDraftQuery(e.target.value)}
               placeholder="Tên bé, phụ huynh, mã lịch, SĐT, ghi chú..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyFilters();
+              }}
             />
           </label>
         </div>
 
-        <div className="admin-filters__actions">
-          <div className="admin-filters__actions-main">
-            <button type="button" className="button button-blue" onClick={applyRange}>
-              Áp dụng khoảng ngày
-            </button>
-            <button type="button" className="admin-action" onClick={() => preset(0)}>
-              Hôm nay
-            </button>
-            <button type="button" className="admin-action" onClick={() => preset(6)}>
-              7 ngày qua
-            </button>
-            <button type="button" className="admin-action" onClick={() => preset(29)}>
-              30 ngày qua
-            </button>
-          </div>
-          <div className="admin-filters__actions-end">
-            <button type="button" className="text-link" onClick={resetFilters}>
-              <RotateCcw size={14} aria-hidden />
-              Đặt lại bộ lọc
-            </button>
+        <AdminFilterToolbar
+          dirty={filtersDirty}
+          reloading={refreshing}
+          onApply={applyFilters}
+          onReload={() => load(fromYmd, toYmd, { background: true })}
+          onReset={resetFilters}
+          extraActions={
+            <>
+              <button type="button" className="admin-action" onClick={() => preset(0)}>
+                Hôm nay
+              </button>
+              <button type="button" className="admin-action" onClick={() => preset(6)}>
+                7 ngày qua
+              </button>
+              <button type="button" className="admin-action" onClick={() => preset(29)}>
+                30 ngày qua
+              </button>
+            </>
+          }
+          endActions={
             <button
               type="button"
               className="admin-action admin-filters__export"
@@ -220,21 +281,23 @@ export function AppointmentsAdminWorkspace() {
                 </>
               )}
             </button>
-          </div>
-        </div>
+          }
+        />
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
-      {loading ? (
+      {loading && rows.length === 0 ? (
         <div className="admin-loading">
           <Loader2 className="spin" size={18} aria-hidden /> Đang tải lịch hẹn...
         </div>
       ) : (
-        <TodayAppointmentsTable
-          rows={filtered}
-          showDateColumn={showDateColumn}
-          onStatusChanged={() => load(fromYmd, toYmd)}
-        />
+        <div className={refreshing ? "admin-table-refreshing" : undefined}>
+          <TodayAppointmentsTable
+            rows={filtered}
+            showDateColumn={showDateColumn}
+            onRowUpdated={patchRow}
+          />
+        </div>
       )}
     </>
   );

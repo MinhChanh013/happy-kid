@@ -1,5 +1,8 @@
-import { mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
+import {
+  deleteAdminImageUrl,
+  isVercelBlobUrl,
+  saveAdminImageFile
+} from "@/lib/admin-image-storage";
 
 export const SITE_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -10,16 +13,9 @@ export function stripSiteImageCacheBust(url: string) {
 }
 
 export function isManagedSiteUpload(src: string) {
-  return stripSiteImageCacheBust(src).startsWith(SITE_UPLOAD_PUBLIC_PREFIX);
-}
-
-function siteUploadAbsolutePath(src: string): string | null {
-  if (!isManagedSiteUpload(src)) return null;
-  const rel = stripSiteImageCacheBust(src).replace(/^\//, "");
-  const abs = path.resolve(path.join(process.cwd(), "public", rel));
-  const base = path.resolve(path.join(process.cwd(), "public", "images", "site"));
-  if (abs !== base && !abs.startsWith(base + path.sep)) return null;
-  return abs;
+  const bare = stripSiteImageCacheBust(src);
+  if (bare.startsWith(SITE_UPLOAD_PUBLIC_PREFIX)) return true;
+  return isVercelBlobUrl(bare) && bare.includes("/site/");
 }
 
 /** Upload tùy chỉnh trong `public/images/site` — không xóa `defaultSrc` (ảnh gốc để khôi phục). */
@@ -29,17 +25,8 @@ export function isDisposableSiteUpload(src: string, defaultSrc: string) {
 }
 
 export async function deleteManagedSiteUpload(src: string | null | undefined) {
-  if (!src) return;
-  const abs = siteUploadAbsolutePath(src);
-  if (!abs) return;
-  try {
-    await unlink(abs);
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    if (code !== "ENOENT") {
-      console.warn("[site-media] unlink failed:", abs, e);
-    }
-  }
+  if (!src || !isManagedSiteUpload(src)) return;
+  await deleteAdminImageUrl(src);
 }
 
 export async function discardReplacedSiteUpload(previousSrc: string, defaultSrc: string) {
@@ -76,9 +63,5 @@ export async function saveSiteImageFile(key: string, file: File): Promise<string
   const safeKey = key.replace(/[^a-zA-Z0-9.-]/g, "-");
   const ext = extForImageMime(file.type);
   const fileName = `${safeKey}${ext}`;
-  const dir = path.join(process.cwd(), "public", "images", "site");
-  await mkdir(dir, { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(dir, fileName), buffer);
-  return `/images/site/${fileName}?v=${Date.now()}`;
+  return saveAdminImageFile("site", fileName, file);
 }

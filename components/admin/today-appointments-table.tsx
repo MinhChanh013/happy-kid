@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Loader2, X } from "lucide-react";
 import type { AdminTodayAppointmentRow } from "@/lib/admin-appointments";
 import { canRejectAppointmentStatus } from "@/lib/appointment-status";
@@ -12,11 +11,10 @@ import { AppointmentParentNote } from "@/components/admin/appointment-parent-not
 type Props = {
   rows: AdminTodayAppointmentRow[];
   showDateColumn?: boolean;
-  onStatusChanged?: () => void;
+  onRowUpdated?: (id: string, patch: Partial<AdminTodayAppointmentRow>) => void;
 };
 
-export function TodayAppointmentsTable({ rows, showDateColumn = false, onStatusChanged }: Props) {
-  const router = useRouter();
+export function TodayAppointmentsTable({ rows, showDateColumn = false, onRowUpdated }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [pendingDecision, setPendingDecision] = useState<{
@@ -44,9 +42,22 @@ export function TodayAppointmentsTable({ rows, showDateColumn = false, onStatusC
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Không ${label} được.`);
 
+      const appt = data.appointment as {
+        status: AdminTodayAppointmentRow["statusKey"];
+        statusLabel: string;
+        updatedTime?: string;
+        updatedDate?: string;
+      };
+      if (appt?.statusLabel) {
+        onRowUpdated?.(row.id, {
+          statusKey: appt.status,
+          status: appt.statusLabel,
+          ...(appt.updatedTime ? { updatedTime: appt.updatedTime } : {}),
+          ...(appt.updatedDate ? { updatedDate: appt.updatedDate } : {})
+        });
+      }
+
       setPendingDecision(null);
-      onStatusChanged?.();
-      router.refresh();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : `Không ${label} được.`);
     } finally {

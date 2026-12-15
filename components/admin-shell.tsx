@@ -48,6 +48,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
+  const [navPending, setNavPending] = useState(false);
   const [me, setMe] = useState<AdminMeSummary>(initialMe);
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export function AdminShell({
 
   useEffect(() => {
     setNavOpen(false);
+    setNavPending(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -76,7 +78,12 @@ export function AdminShell({
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, []);
+
+  function onNavClick(href: string) {
+    setNavOpen(false);
+    if (href !== pathname) setNavPending(true);
+  }
 
   async function logout() {
     await fetch("/api/admin/auth/logout", { method: "POST" });
@@ -87,7 +94,8 @@ export function AdminShell({
   const roleLabel = me?.isSuperAdmin ? "Quản trị cấp cao" : "Quản trị viên";
 
   return (
-    <div className="admin-app">
+    <div className={`admin-app${navPending ? " is-nav-pending" : ""}`}>
+      {navPending ? <span className="admin-app__route-progress" aria-hidden /> : null}
       {navOpen ? (
         <button type="button" className="admin-app__backdrop" aria-label="Đóng menu" onClick={() => setNavOpen(false)} />
       ) : null}
@@ -112,7 +120,7 @@ export function AdminShell({
                 href={item.href}
                 className={active ? "is-active" : undefined}
                 aria-current={active ? "page" : undefined}
-                onClick={() => setNavOpen(false)}
+                onClick={() => onNavClick(item.href)}
               >
                 <Icon size={18} strokeWidth={2} />
                 <span>{item.label}</span>
@@ -153,7 +161,7 @@ export function AdminShell({
           </button>
           <span className="admin-app__mobile-title">{clinic.brandName} · Quản trị</span>
         </header>
-        <div className="admin-app__content">{children}</div>
+        <div className={`admin-app__content${navPending ? " is-loading" : ""}`}>{children}</div>
       </div>
     </div>
   );

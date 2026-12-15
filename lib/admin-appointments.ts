@@ -31,6 +31,13 @@ function formatShortDateVn(d: Date) {
   }).format(d);
 }
 
+export function formatAppointmentUpdatedAt(d: Date) {
+  return {
+    updatedTime: formatTimeVn(d),
+    updatedDate: formatShortDateVn(d)
+  };
+}
+
 type AppointmentWithDoctor = Appointment & { doctor: { fullName: string } };
 
 export type AdminTodayAppointmentRow = {

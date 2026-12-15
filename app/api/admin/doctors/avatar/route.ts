@@ -1,7 +1,6 @@
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminImageUploadConfigError, saveAdminImageFile } from "@/lib/admin-image-storage";
 import { requireAdminApi } from "@/lib/require-admin-api";
 
 export const runtime = "nodejs";
@@ -18,6 +17,12 @@ function extForMime(mime: string) {
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
+
+  const storageError = adminImageUploadConfigError();
+  if (storageError) {
+    return NextResponse.json({ error: storageError }, { status: 503 });
+  }
+
   try {
     const form = await request.formData();
     const doctorId = String(form.get("doctorId") ?? "").trim();
@@ -42,13 +47,7 @@ export async function POST(request: Request) {
     const safeId = doctorId.replace(/[^a-zA-Z0-9]/g, "");
     const ext = extForMime(file.type);
     const fileName = `${safeId}${ext}`;
-    const dir = path.join(process.cwd(), "public", "images", "doctors");
-    await mkdir(dir, { recursive: true });
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(dir, fileName), buffer);
-
-    const avatarUrl = `/images/doctors/${fileName}?v=${Date.now()}`;
+    const avatarUrl = await saveAdminImageFile("doctors", fileName, file);
     const updated = await prisma.doctor.update({
       where: { id: doctorId },
       data: { avatarUrl }
@@ -57,6 +56,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ doctor: updated, avatarUrl });
   } catch (e) {
     console.error("[doctors/avatar]", e);
-    return NextResponse.json({ error: "Không tải được ảnh lên." }, { status: 500 });
+    const message = e instanceof Error ? e.message : "Không tải được ảnh lên.";
+    const status = message.includes("BLOB") || message.includes("Blob") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

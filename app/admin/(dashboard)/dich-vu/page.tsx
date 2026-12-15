@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { removeListRow, upsertListRow } from "@/lib/upsert-list-row";
 import { Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
@@ -18,6 +19,8 @@ const emptyForm = { name: "", description: "", durationMin: 30, isActive: true }
 export default function ServicesAdminPage() {
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -25,18 +28,22 @@ export default function ServicesAdminPage() {
   const [pendingDelete, setPendingDelete] = useState<ServiceRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    const background = options?.background && hasLoadedRef.current;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/admin/services");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được dịch vụ.");
       setServices(data.services ?? []);
+      hasLoadedRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi tải dữ liệu.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -71,7 +78,9 @@ export default function ServicesAdminPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không lưu được.");
-      await load();
+      if (data.service) {
+        setServices((prev) => upsertListRow(prev, data.service as ServiceRow));
+      }
       resetForm();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không lưu được.");
@@ -94,7 +103,7 @@ export default function ServicesAdminPage() {
       if (!res.ok) throw new Error(data.error || "Không xóa được.");
       if (editingId === pendingDelete.id) resetForm();
       setPendingDelete(null);
-      await load();
+      setServices((prev) => removeListRow(prev, pendingDelete.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không xóa được.");
     } finally {
@@ -129,7 +138,7 @@ export default function ServicesAdminPage() {
         title="Quản lý loại hình khám"
         description="Thêm, sửa hoặc tắt dịch vụ hiển thị trên trang chủ và form đặt lịch."
         actions={
-          <button type="button" className="button button-blue" onClick={() => load()}>
+          <button type="button" className="button button-blue" onClick={() => load({ background: true })}>
             <RefreshCw size={16} /> Làm mới
           </button>
         }
@@ -173,12 +182,12 @@ export default function ServicesAdminPage() {
               <p>{services.length} mục trong database</p>
             </div>
           </div>
-          {loading ? (
+          {loading && services.length === 0 ? (
             <div className="admin-loading">
               <Loader2 className="spin" size={18} /> Đang tải...
             </div>
           ) : (
-            <div className="table-wrap">
+            <div className={`table-wrap${refreshing ? " admin-table-refreshing" : ""}`}>
               <table>
                 <thead>
                   <tr>

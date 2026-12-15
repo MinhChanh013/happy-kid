@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdminApi } from "@/lib/require-admin-api";
+import { adminImageUploadConfigError } from "@/lib/admin-image-storage";
 import {
   discardReplacedSiteUpload,
   saveSiteImageFile,
@@ -13,6 +14,12 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
+
+  const storageError = adminImageUploadConfigError();
+  if (storageError) {
+    return NextResponse.json({ error: storageError }, { status: 503 });
+  }
+
   try {
     const form = await request.formData();
     const mediaId = String(form.get("mediaId") ?? "").trim();
@@ -44,6 +51,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ item: updated, src });
   } catch (e) {
     console.error("[site-media/upload]", e);
-    return NextResponse.json({ error: "Không tải được ảnh lên." }, { status: 500 });
+    const message = e instanceof Error ? e.message : "Không tải được ảnh lên.";
+    const status = message.includes("BLOB") || message.includes("Blob") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

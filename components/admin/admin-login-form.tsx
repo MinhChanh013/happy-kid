@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -27,13 +27,15 @@ const PREVIEW_NAV = [
 ] as const;
 
 export function AdminLoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/admin";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+
+  const destination = next.startsWith("/admin") ? next : "/admin";
 
   useEffect(() => {
     document.body.classList.add("admin-route");
@@ -41,12 +43,25 @@ export function AdminLoginForm() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/admin/auth/me")
+    let cancelled = false;
+    fetch("/api/admin/auth/me", { credentials: "same-origin" })
       .then((r) => {
-        if (r.ok) router.replace("/admin");
+        if (!cancelled && r.ok) {
+          setRedirecting(true);
+          const target = next.startsWith("/admin") ? next : "/admin";
+          window.location.assign(target);
+        }
       })
       .catch(() => {});
-  }, [router]);
+    return () => {
+      cancelled = true;
+    };
+  }, [next]);
+
+  function goToAdminAfterAuth() {
+    setRedirecting(true);
+    window.location.assign(destination);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,25 +71,32 @@ export function AdminLoginForm() {
       const res = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ username, password })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Đăng nhập thất bại.");
-      router.replace(next.startsWith("/admin") ? next : "/admin");
-      router.refresh();
+      goToAdminAfterAuth();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng nhập thất bại.");
-    } finally {
       setLoading(false);
     }
   }
+
+  const busy = loading || redirecting;
 
   const configError = searchParams.get("error") === "config";
   const expiredError = searchParams.get("error") === "expired";
   const showAlert = configError || expiredError || Boolean(error);
 
   return (
-    <div className="admin-app admin-login-app">
+    <div className={`admin-app admin-login-app${redirecting ? " is-redirecting" : ""}`}>
+      {redirecting ? (
+        <div className="admin-login-app__redirect-overlay" role="status" aria-live="polite">
+          <Loader2 className="spin" size={28} aria-hidden />
+          <p>Đang vào khu vực quản trị…</p>
+        </div>
+      ) : null}
       <aside className="admin-app__sidebar admin-login-app__sidebar" aria-hidden>
         <div className="admin-app__brand">
           <Image src="/images/happy-kids-logo.webp" alt="" width={44} height={44} />
@@ -183,12 +205,18 @@ export function AdminLoginForm() {
                   <button
                     type="submit"
                     className="button button-blue admin-login-app__submit"
-                    disabled={loading}
-                    aria-busy={loading}
+                    disabled={busy}
+                    aria-busy={busy}
                   >
                     <span className="admin-login-app__submit-inner">
-                      {loading ? <Loader2 className="spin" size={16} aria-hidden /> : null}
-                      <span>{loading ? "Đang đăng nhập..." : "Đăng nhập"}</span>
+                      {busy ? <Loader2 className="spin" size={16} aria-hidden /> : null}
+                      <span>
+                        {redirecting
+                          ? "Đang chuyển trang..."
+                          : loading
+                            ? "Đang đăng nhập..."
+                            : "Đăng nhập"}
+                      </span>
                     </span>
                   </button>
                   <Link href="/" className="text-link">

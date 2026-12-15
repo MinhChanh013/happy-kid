@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { removeListRow, upsertListRow } from "@/lib/upsert-list-row";
 import { Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
@@ -29,6 +30,8 @@ const emptyForm = {
 export default function DoctorsAdminPage() {
   const [doctors, setDoctors] = useState<DoctorRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -38,18 +41,22 @@ export default function DoctorsAdminPage() {
   const [pendingDelete, setPendingDelete] = useState<DoctorRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    const background = options?.background && hasLoadedRef.current;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/admin/doctors");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được danh sách bác sĩ.");
       setDoctors(data.doctors ?? []);
+      hasLoadedRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi tải dữ liệu.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -90,10 +97,18 @@ export default function DoctorsAdminPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không lưu được.");
-      await load();
-      if (data.doctor?.id) {
-        setEditingId(data.doctor.id);
-        setForm((f) => ({ ...f, ...data.doctor, avatarUrl: data.doctor.avatarUrl }));
+      if (data.doctor) {
+        const doctor = data.doctor as DoctorRow;
+        setDoctors((prev) => upsertListRow(prev, doctor));
+        setEditingId(doctor.id);
+        setForm({
+          fullName: doctor.fullName,
+          title: doctor.title ?? "Bác sĩ",
+          specialty: doctor.specialty ?? "",
+          description: doctor.description ?? "",
+          avatarUrl: doctor.avatarUrl,
+          isActive: doctor.isActive
+        });
       } else {
         resetForm();
       }
@@ -118,7 +133,7 @@ export default function DoctorsAdminPage() {
       if (!res.ok) throw new Error(data.error || "Không xóa được.");
       if (editingId === pendingDelete.id) resetForm();
       setPendingDelete(null);
-      await load();
+      setDoctors((prev) => removeListRow(prev, pendingDelete.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không xóa được.");
     } finally {
@@ -142,7 +157,13 @@ export default function DoctorsAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải ảnh lên.");
       setForm((f) => ({ ...f, avatarUrl: data.avatarUrl }));
-      await load();
+      if (data.doctor) {
+        setDoctors((prev) => upsertListRow(prev, data.doctor as DoctorRow));
+      } else if (editingId) {
+        setDoctors((prev) =>
+          prev.map((d) => (d.id === editingId ? { ...d, avatarUrl: data.avatarUrl } : d))
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không tải ảnh lên.");
     } finally {
@@ -181,7 +202,7 @@ export default function DoctorsAdminPage() {
         title="Quản lý bác sĩ"
         description="Cập nhật hồ sơ và ảnh đại diện — bác sĩ đang bật sẽ hiển thị tại mục “Người đồng hành cùng sức khỏe của bé” trên trang chủ."
         actions={
-          <button type="button" className="button button-blue" onClick={() => load()}>
+          <button type="button" className="button button-blue" onClick={() => load({ background: true })}>
             <RefreshCw size={16} /> Làm mới
           </button>
         }
@@ -277,12 +298,12 @@ export default function DoctorsAdminPage() {
               <p>{doctors.length} bác sĩ trong hệ thống</p>
             </div>
           </div>
-          {loading ? (
+          {loading && doctors.length === 0 ? (
             <div className="admin-loading">
               <Loader2 className="spin" size={18} /> Đang tải...
             </div>
           ) : (
-            <div className="table-wrap">
+            <div className={`table-wrap${refreshing ? " admin-table-refreshing" : ""}`}>
               <table>
                 <thead>
                   <tr>

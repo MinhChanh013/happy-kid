@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { removeListRow, upsertListRow } from "@/lib/upsert-list-row";
 import { Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
 
@@ -20,6 +21,8 @@ const emptyForm = {
 export function AdminUsersPanel() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -27,18 +30,22 @@ export function AdminUsersPanel() {
   const [pendingDelete, setPendingDelete] = useState<AdminUserRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    const background = options?.background && hasLoadedRef.current;
+    if (background) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/admin/users");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được danh sách.");
       setUsers(data.users ?? []);
+      hasLoadedRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi tải dữ liệu.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -81,7 +88,9 @@ export function AdminUsersPanel() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không lưu được.");
-      await load();
+      if (data.user) {
+        setUsers((prev) => upsertListRow(prev, data.user as AdminUserRow));
+      }
       resetForm();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không lưu được.");
@@ -104,7 +113,7 @@ export function AdminUsersPanel() {
       if (!res.ok) throw new Error(data.error || "Không xóa được.");
       if (editingId === pendingDelete.id) resetForm();
       setPendingDelete(null);
-      await load();
+      setUsers((prev) => removeListRow(prev, pendingDelete.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không xóa được.");
     } finally {
@@ -113,7 +122,7 @@ export function AdminUsersPanel() {
   }
 
   return (
-    <div className="admin-split">
+    <div className="admin-split admin-settings-team-split">
       <AdminConfirmModal
         open={pendingDelete !== null}
         tone="danger"
@@ -134,9 +143,11 @@ export function AdminUsersPanel() {
         }}
         onConfirm={removeConfirmed}
       />
-      <div className="admin-panel admin-form-card">
-        <h2>{editingId ? "Chỉnh sửa tài khoản" : "Thêm tài khoản admin"}</h2>
-        <p className="admin-muted">Tài khoản mới có quyền ADMIN (không tạo thêm cấp cao qua form).</p>
+      <div className="admin-panel admin-form-card admin-settings-panel">
+        <h3 className="admin-settings-subtitle">
+          {editingId ? "Chỉnh sửa tài khoản" : "Thêm tài khoản mới"}
+        </h3>
+        <p className="admin-muted">Tài khoản mới có quyền Quản trị viên (không tạo thêm cấp cao qua form).</p>
         <label className="field-label">Tên đăng nhập</label>
         <input
           value={form.email}
@@ -171,22 +182,22 @@ export function AdminUsersPanel() {
         </div>
       </div>
 
-      <div className="admin-panel">
+      <div className="admin-panel admin-settings-panel">
         <div className="panel-heading">
           <div>
-            <h2>Danh sách</h2>
-            <p>{users.length} tài khoản</p>
+            <h3 className="admin-settings-subtitle">Danh sách thành viên</h3>
+            <p>{users.length} tài khoản trong hệ thống</p>
           </div>
-          <button type="button" className="admin-action" onClick={() => load()}>
+          <button type="button" className="admin-action" onClick={() => load({ background: true })}>
             <RefreshCw size={16} /> Làm mới
           </button>
         </div>
-        {loading ? (
+        {loading && users.length === 0 ? (
           <div className="admin-loading">
             <Loader2 className="spin" size={18} /> Đang tải...
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className={`table-wrap${refreshing ? " admin-table-refreshing" : ""}`}>
             <table>
               <thead>
                 <tr>

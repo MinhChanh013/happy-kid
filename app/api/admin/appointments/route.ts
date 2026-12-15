@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireAdminApi } from "@/lib/require-admin-api";
 import { appointmentStatusLabel } from "@/lib/appointment-status";
 import { formatYmdInVn } from "@/lib/week-schedule-utils";
-import { listAppointmentsInRange } from "@/lib/admin-appointments";
+import { formatAppointmentUpdatedAt, listAppointmentsInRange } from "@/lib/admin-appointments";
 
 export const runtime = "nodejs";
 
@@ -78,11 +78,13 @@ export async function PATCH(request: Request) {
       data: { status: nextStatus }
     });
 
+    const updatedAt = formatAppointmentUpdatedAt(updated.updatedAt);
     return NextResponse.json({
       appointment: {
         id: updated.id,
         status: updated.status,
-        statusLabel: appointmentStatusLabel(updated.status)
+        statusLabel: appointmentStatusLabel(updated.status),
+        ...updatedAt
       }
     });
   } catch (e) {

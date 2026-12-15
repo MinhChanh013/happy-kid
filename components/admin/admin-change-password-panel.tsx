@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 
 export function AdminChangePasswordPanel() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -43,53 +43,73 @@ export function AdminChangePasswordPanel() {
     }
   }
 
+  const canSave = Boolean(currentPassword && newPassword && confirmPassword);
+
   return (
-    <div className="admin-panel admin-form-card">
-      <h2>Đổi mật khẩu</h2>
-      <p className="admin-muted">Áp dụng cho tài khoản bạn đang đăng nhập.</p>
+    <div className="admin-panel admin-settings-panel">
+      <div className="admin-settings-form">
+        <div className="admin-settings-form__field admin-settings-form__field--full">
+          <label className="field-label" htmlFor="admin-cur-pass">
+            Mật khẩu hiện tại
+          </label>
+          <input
+            id="admin-cur-pass"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Nhập mật khẩu đang dùng"
+          />
+        </div>
 
-      <label className="field-label" htmlFor="admin-cur-pass">
-        Mật khẩu hiện tại
-      </label>
-      <input
-        id="admin-cur-pass"
-        type="password"
-        autoComplete="current-password"
-        value={currentPassword}
-        onChange={(e) => setCurrentPassword(e.target.value)}
-      />
+        <div className="admin-settings-form__row">
+          <div className="admin-settings-form__field">
+            <label className="field-label" htmlFor="admin-new-pass">
+              Mật khẩu mới
+            </label>
+            <input
+              id="admin-new-pass"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Tối thiểu 8 ký tự"
+            />
+          </div>
+          <div className="admin-settings-form__field">
+            <label className="field-label" htmlFor="admin-new-pass2">
+              Nhập lại mật khẩu mới
+            </label>
+            <input
+              id="admin-new-pass2"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Khớp với mật khẩu mới"
+            />
+          </div>
+        </div>
+      </div>
 
-      <label className="field-label" htmlFor="admin-new-pass">
-        Mật khẩu mới
-      </label>
-      <input
-        id="admin-new-pass"
-        type="password"
-        autoComplete="new-password"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        placeholder="Tối thiểu 8 ký tự"
-      />
-
-      <label className="field-label" htmlFor="admin-new-pass2">
-        Nhập lại mật khẩu mới
-      </label>
-      <input
-        id="admin-new-pass2"
-        type="password"
-        autoComplete="new-password"
-        value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
-      />
+      <ul className="admin-settings-hints" aria-label="Gợi ý mật khẩu">
+        <li>Dùng ít nhất 8 ký tự, tránh mật khẩu dễ đoán.</li>
+        <li>Không chia sẻ tài khoản quản trị với người ngoài phòng khám.</li>
+      </ul>
 
       {error ? <p className="form-error">{error}</p> : null}
-      {success ? <p className="form-success">{success}</p> : null}
+      {success ? (
+        <p className="form-success admin-settings-success" role="status">
+          <CheckCircle2 size={18} aria-hidden />
+          {success}
+        </p>
+      ) : null}
 
-      <div className="admin-form-actions">
+      <div className="admin-settings-panel__actions">
         <button
           type="button"
           className="button button-blue"
-          disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+          disabled={saving || !canSave}
           onClick={save}
         >
           {saving ? (

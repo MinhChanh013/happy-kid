@@ -1,29 +1,38 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RotateCcw } from "lucide-react";
 import type { AppointmentStatus } from "@prisma/client";
 import type { AdminTodayAppointmentRow } from "@/lib/admin-appointments";
 import { APPOINTMENT_STATUS_OPTIONS } from "@/lib/appointment-status";
 import type { AdminDoctorWeekView } from "@/lib/admin-doctor-week";
 import { AdminAppointmentDetailModal } from "@/components/admin/admin-appointment-detail-modal";
+import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { AdminWeekNavToolbar } from "@/components/admin/admin-week-nav-toolbar";
 
-export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
-  const [doctorId, setDoctorId] = useState<string>("all");
-  const [statusKey, setStatusKey] = useState<"all" | AppointmentStatus>("all");
-  const [hideCancelled, setHideCancelled] = useState(true);
-  const [query, setQuery] = useState("");
-  const [onlyWithAppointments, setOnlyWithAppointments] = useState(false);
-  const [selectedAppointment, setSelectedAppointment] = useState<AdminTodayAppointmentRow | null>(null);
+type FilterState = {
+  doctorId: string;
+  statusKey: "all" | AppointmentStatus;
+  hideCancelled: boolean;
+  query: string;
+  onlyWithAppointments: boolean;
+};
 
-  const filteredDays = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return data.days.map((day) => {
+const defaultFilters: FilterState = {
+  doctorId: "all",
+  statusKey: "all",
+  hideCancelled: true,
+  query: "",
+  onlyWithAppointments: false
+};
+
+function filterDays(data: AdminDoctorWeekView, f: FilterState) {
+  const q = f.query.trim().toLowerCase();
+  return data.days
+    .map((day) => {
       let slots = day.slots;
-      if (doctorId !== "all") slots = slots.filter((s) => s.doctorId === doctorId);
-      if (statusKey !== "all") slots = slots.filter((s) => s.statusKey === statusKey);
-      if (hideCancelled) slots = slots.filter((s) => s.statusKey !== "CANCELLED");
+      if (f.doctorId !== "all") slots = slots.filter((s) => s.doctorId === f.doctorId);
+      if (f.statusKey !== "all") slots = slots.filter((s) => s.statusKey === f.statusKey);
+      if (f.hideCancelled) slots = slots.filter((s) => s.statusKey !== "CANCELLED");
       if (q) {
         slots = slots.filter((s) => {
           const hay = `${s.code} ${s.child} ${s.doctor} ${s.status} ${s.parentNote ?? ""}`.toLowerCase();
@@ -46,17 +55,31 @@ export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
         isOpen: slots.length > 0,
         slots
       };
-    }).filter((day) => (onlyWithAppointments ? day.appointmentCount > 0 : true));
-  }, [data.days, doctorId, statusKey, hideCancelled, query, onlyWithAppointments]);
+    })
+    .filter((day) => (f.onlyWithAppointments ? day.appointmentCount > 0 : true));
+}
+
+export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
+  const [draft, setDraft] = useState<FilterState>(defaultFilters);
+  const [applied, setApplied] = useState<FilterState>(defaultFilters);
+  const [selectedAppointment, setSelectedAppointment] = useState<AdminTodayAppointmentRow | null>(null);
+
+  const filteredDays = useMemo(() => filterDays(data, applied), [data, applied]);
+
+  const filtersDirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(applied),
+    [draft, applied]
+  );
 
   const totalShown = filteredDays.reduce((n, d) => n + d.appointmentCount, 0);
 
+  function applyFilters() {
+    setApplied(draft);
+  }
+
   function resetFilters() {
-    setDoctorId("all");
-    setStatusKey("all");
-    setHideCancelled(true);
-    setQuery("");
-    setOnlyWithAppointments(false);
+    setDraft(defaultFilters);
+    setApplied(defaultFilters);
   }
 
   return (
@@ -70,12 +93,15 @@ export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
       <div className="admin-panel admin-filters">
         <div className="admin-filters__head">
           <h2>Bộ lọc lịch bác sĩ</h2>
-          <p className="admin-muted">{totalShown} lịch sau lọc</p>
+          <p className="admin-muted">{totalShown} lịch sau lọc · chọn tiêu chí rồi bấm Áp dụng bộ lọc</p>
         </div>
         <div className="admin-filters__grid">
           <label className="admin-filters__field">
             <span>Bác sĩ</span>
-            <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+            <select
+              value={draft.doctorId}
+              onChange={(e) => setDraft((s) => ({ ...s, doctorId: e.target.value }))}
+            >
               <option value="all">Tất cả bác sĩ</option>
               {data.doctors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -86,7 +112,12 @@ export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
           </label>
           <label className="admin-filters__field">
             <span>Trạng thái</span>
-            <select value={statusKey} onChange={(e) => setStatusKey(e.target.value as typeof statusKey)}>
+            <select
+              value={draft.statusKey}
+              onChange={(e) =>
+                setDraft((s) => ({ ...s, statusKey: e.target.value as FilterState["statusKey"] }))
+              }
+            >
               <option value="all">Tất cả trạng thái</option>
               {APPOINTMENT_STATUS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -99,34 +130,32 @@ export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
             <span>Tìm kiếm</span>
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={draft.query}
+              onChange={(e) => setDraft((s) => ({ ...s, query: e.target.value }))}
               placeholder="Mã lịch, tên bé, bác sĩ, ghi chú..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyFilters();
+              }}
             />
           </label>
           <label className="admin-filters__check admin-check">
             <input
               type="checkbox"
-              checked={hideCancelled}
-              onChange={(e) => setHideCancelled(e.target.checked)}
+              checked={draft.hideCancelled}
+              onChange={(e) => setDraft((s) => ({ ...s, hideCancelled: e.target.checked }))}
             />
             Ẩn lịch đã hủy
           </label>
           <label className="admin-filters__check admin-check">
             <input
               type="checkbox"
-              checked={onlyWithAppointments}
-              onChange={(e) => setOnlyWithAppointments(e.target.checked)}
+              checked={draft.onlyWithAppointments}
+              onChange={(e) => setDraft((s) => ({ ...s, onlyWithAppointments: e.target.checked }))}
             />
             Chỉ ngày có lịch
           </label>
         </div>
-        <div className="admin-filters__actions">
-          <button type="button" className="text-link" onClick={resetFilters}>
-            <RotateCcw size={14} aria-hidden />
-            Đặt lại bộ lọc
-          </button>
-        </div>
+        <AdminFilterToolbar dirty={filtersDirty} onApply={applyFilters} onReset={resetFilters} />
       </div>
 
       <AdminWeekNavToolbar
@@ -177,7 +206,9 @@ export function DoctorWeekSchedule({ data }: { data: AdminDoctorWeekView }) {
                     </button>
                   </li>
                 ))}
-                {day.slots.length > 8 ? <li className="schedule-day-more">+{day.slots.length - 8} lịch khác</li> : null}
+                {day.slots.length > 8 ? (
+                  <li className="schedule-day-more">+{day.slots.length - 8} lịch khác</li>
+                ) : null}
               </ul>
             ) : null}
           </article>
