@@ -6,6 +6,7 @@ import "./responsive.css";
 import { AntdAppProvider } from "@/components/antd-app-provider";
 import { SiteChrome } from "@/components/site-chrome";
 import { baseMetadata } from "@/lib/seo/metadata";
+import { ClinicJsonLd } from "@/lib/seo/jsonld";
 
 const roboto = Roboto({
   subsets: ["vietnamese", "latin"],
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi" className={`${roboto.variable} ${roboto.className}`}>
       <body>
+        <ClinicJsonLd />
         <AntdAppProvider>
           <SiteChrome>{children}</SiteChrome>
         </AntdAppProvider>

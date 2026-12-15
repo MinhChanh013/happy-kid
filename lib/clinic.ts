@@ -1,6 +1,7 @@
 /** Canonical site URL for SEO (sitemap, robots, Open Graph). */
 export function resolvePublicSiteUrl(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const fromEnv =
+    process.env.SITE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/$/, "");
 
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
