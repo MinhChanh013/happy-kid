@@ -47,6 +47,16 @@ export function isVercelBlobUrl(src: string) {
   return bare.includes(".blob.vercel-storage.com/");
 }
 
+export function stripAdminImageCacheBust(url: string) {
+  return url.split("?")[0];
+}
+
+export function isManagedDoctorAvatar(src: string) {
+  const bare = stripAdminImageCacheBust(src);
+  if (bare.startsWith("/images/doctors/")) return true;
+  return isVercelBlobUrl(bare) && bare.includes("/doctors/");
+}
+
 export function adminImageUploadConfigError(): string | null {
   if (process.env.VERCEL === "1" && !isAdminImageBlobEnabled()) {
     return "Chưa kết nối Vercel Blob với project. Vào Storage → Blob → Connect project, rồi Redeploy.";
@@ -62,12 +72,10 @@ export async function saveAdminImageFile(
   const configErr = adminImageUploadConfigError();
   if (configErr) throw new Error(configErr);
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-
   if (useVercelBlobRuntime() || process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
     assertVercelBlobStoreReady();
     try {
-      const blob = await put(`${folder}/${fileName}`, buffer, {
+      const blob = await put(`${folder}/${fileName}`, file, {
         access: "public",
         contentType: file.type || undefined,
         addRandomSuffix: false,
@@ -91,6 +99,7 @@ export async function saveAdminImageFile(
     }
   }
 
+  const buffer = Buffer.from(await file.arrayBuffer());
   const relDir = LOCAL_PUBLIC_DIR[folder];
   const dir = path.join(process.cwd(), "public", relDir);
   await mkdir(dir, { recursive: true });

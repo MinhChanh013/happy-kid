@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  deleteAdminImageUrl,
+  isManagedDoctorAvatar,
+  stripAdminImageCacheBust
+} from "@/lib/admin-image-storage";
 import { prisma } from "@/lib/db";
 import { requireAdminApi } from "@/lib/require-admin-api";
 
@@ -55,6 +60,11 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
   try {
     const body = upsertSchema.extend({ id: z.string().min(1) }).parse(await request.json());
+    const existing = await prisma.doctor.findUnique({ where: { id: body.id } });
+    if (!existing) {
+      return NextResponse.json({ error: "Không tìm thấy bác sĩ." }, { status: 404 });
+    }
+
     const updated = await prisma.doctor.update({
       where: { id: body.id },
       data: {
@@ -66,6 +76,17 @@ export async function PATCH(request: Request) {
         isActive: body.isActive
       }
     });
+
+    if (
+      body.avatarUrl !== undefined &&
+      existing.avatarUrl &&
+      stripAdminImageCacheBust(existing.avatarUrl) !==
+        stripAdminImageCacheBust(body.avatarUrl ?? "") &&
+      isManagedDoctorAvatar(existing.avatarUrl)
+    ) {
+      await deleteAdminImageUrl(existing.avatarUrl);
+    }
+
     return NextResponse.json({ doctor: updated });
   } catch (e) {
     if (e instanceof z.ZodError) {

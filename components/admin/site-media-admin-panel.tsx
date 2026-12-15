@@ -7,6 +7,13 @@ import type { SiteMedia } from "@prisma/client";
 import { SITE_MEDIA_SEEDED_GALLERY_KEYS } from "@/lib/site-media-defaults";
 import { isUsingDefaultSrc } from "@/lib/site-media";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
+import {
+  blobUrlWithCacheBust,
+  shouldUploadBlobViaClient,
+  uploadImageViaBlobClient
+} from "@/lib/admin-blob-client-upload";
+import { siteMediaBlobPathname } from "@/lib/admin-blob-path";
+import { validateSiteImageFile } from "@/lib/save-site-image";
 
 export function SiteMediaAdminPanel() {
   const [items, setItems] = useState<SiteMedia[]>([]);
@@ -41,6 +48,25 @@ export function SiteMediaAdminPanel() {
     setBusyId(mediaId);
     setError("");
     try {
+      const err = validateSiteImageFile(file);
+      if (err) throw new Error(err);
+
+      const item = items.find((i) => i.id === mediaId);
+      if (!item) throw new Error("Không tìm thấy mục ảnh.");
+
+      if (shouldUploadBlobViaClient()) {
+        const pathname = siteMediaBlobPathname(item.key, file.type);
+        const blob = await uploadImageViaBlobClient(
+          pathname,
+          file,
+          JSON.stringify({ scope: "site-media", mediaId })
+        );
+        const src = blobUrlWithCacheBust(blob.url);
+        const ok = await patchItem(mediaId, { src });
+        if (!ok) throw new Error("Không lưu được URL ảnh.");
+        return;
+      }
+
       const fd = new FormData();
       fd.append("mediaId", mediaId);
       fd.append("file", file);
@@ -98,11 +124,39 @@ export function SiteMediaAdminPanel() {
     setAdding(true);
     setError("");
     try {
+      const err = validateSiteImageFile(file);
+      if (err) throw new Error(err);
+
+      const title = newGallery.title.trim();
+      const caption = newGallery.caption.trim();
+      const alt = (newGallery.alt || newGallery.title).trim();
+
+      if (shouldUploadBlobViaClient()) {
+        const key = `gallery.custom.${Date.now()}`;
+        const pathname = siteMediaBlobPathname(key, file.type);
+        const blob = await uploadImageViaBlobClient(
+          pathname,
+          file,
+          JSON.stringify({ scope: "gallery-create", galleryKey: key })
+        );
+        const src = blobUrlWithCacheBust(blob.url);
+        const res = await fetch("/api/admin/site-media", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, caption: caption || undefined, alt, key, src })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không thêm được ảnh.");
+        setItems((prev) => [...prev, data.item].sort((a, b) => a.sortOrder - b.sortOrder));
+        setNewGallery({ title: "", caption: "", alt: "" });
+        return;
+      }
+
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("title", newGallery.title);
-      fd.append("caption", newGallery.caption);
-      fd.append("alt", newGallery.alt || newGallery.title);
+      fd.append("title", title);
+      fd.append("caption", caption);
+      fd.append("alt", alt);
       const res = await fetch("/api/admin/site-media", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không thêm được ảnh.");

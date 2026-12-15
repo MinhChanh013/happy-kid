@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdminApi } from "@/lib/require-admin-api";
 import { listSiteMediaAdmin } from "@/lib/site-media";
-import { discardReplacedSiteUpload } from "@/lib/save-site-image";
+import { discardReplacedSiteUpload, stripSiteImageCacheBust } from "@/lib/save-site-image";
 
 export const runtime = "nodejs";
 
@@ -27,7 +27,8 @@ const patchSchema = z.object({
   caption: z.string().trim().max(300).optional(),
   sortOrder: z.number().int().min(0).max(999).optional(),
   isActive: z.boolean().optional(),
-  resetToDefault: z.boolean().optional()
+  resetToDefault: z.boolean().optional(),
+  src: z.string().trim().max(500).optional()
 });
 
 export async function PATCH(request: Request) {
@@ -54,13 +55,19 @@ export async function PATCH(request: Request) {
     if (body.caption !== undefined) data.caption = body.caption || null;
     if (body.sortOrder !== undefined) data.sortOrder = body.sortOrder;
     if (body.isActive !== undefined) data.isActive = body.isActive;
-    const srcBeforeReset = row.src;
+    const previousSrc = row.src;
     if (body.resetToDefault) data.src = row.defaultSrc;
+    if (body.src !== undefined) data.src = body.src;
 
     const updated = await prisma.siteMedia.update({ where: { id: row.id }, data });
 
     if (body.resetToDefault) {
-      await discardReplacedSiteUpload(srcBeforeReset, row.defaultSrc);
+      await discardReplacedSiteUpload(previousSrc, row.defaultSrc);
+    } else if (
+      body.src !== undefined &&
+      stripSiteImageCacheBust(previousSrc) !== stripSiteImageCacheBust(body.src)
+    ) {
+      await discardReplacedSiteUpload(previousSrc, row.defaultSrc);
     }
 
     return NextResponse.json({ item: updated });
@@ -78,10 +85,47 @@ const galleryCreateSchema = z.object({
   alt: z.string().trim().min(1).max(300)
 });
 
+const galleryCreateJsonSchema = galleryCreateSchema.extend({
+  key: z.string().trim().min(1).max(120),
+  src: z.string().trim().min(1).max(500)
+});
+
+async function createGalleryItem(input: z.infer<typeof galleryCreateSchema> & { key: string; src: string }) {
+  const maxOrder = await prisma.siteMedia.aggregate({
+    where: { kind: SiteMediaKind.GALLERY },
+    _max: { sortOrder: true }
+  });
+
+  return prisma.siteMedia.create({
+    data: {
+      key: input.key,
+      kind: SiteMediaKind.GALLERY,
+      label: `Gallery — ${input.title}`,
+      defaultSrc: input.src,
+      src: input.src,
+      alt: input.alt,
+      title: input.title,
+      caption: input.caption ?? null,
+      sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
+      isActive: true
+    }
+  });
+}
+
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
   try {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const body = galleryCreateJsonSchema.parse(await request.json());
+      if (!body.key.startsWith("gallery.custom.")) {
+        return NextResponse.json({ error: "Khóa gallery không hợp lệ." }, { status: 400 });
+      }
+      const item = await createGalleryItem(body);
+      return NextResponse.json({ item });
+    }
+
     const form = await request.formData();
     const file = form.get("file");
     const title = String(form.get("title") ?? "").trim();
@@ -100,26 +144,7 @@ export async function POST(request: Request) {
 
     const key = `gallery.custom.${Date.now()}`;
     const src = await saveSiteImageFile(key, file);
-
-    const maxOrder = await prisma.siteMedia.aggregate({
-      where: { kind: SiteMediaKind.GALLERY },
-      _max: { sortOrder: true }
-    });
-
-    const item = await prisma.siteMedia.create({
-      data: {
-        key,
-        kind: SiteMediaKind.GALLERY,
-        label: `Gallery — ${parsed.title}`,
-        defaultSrc: src,
-        src,
-        alt: parsed.alt,
-        title: parsed.title,
-        caption: parsed.caption ?? null,
-        sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
-        isActive: true
-      }
-    });
+    const item = await createGalleryItem({ ...parsed, key, src });
 
     return NextResponse.json({ item });
   } catch (e) {

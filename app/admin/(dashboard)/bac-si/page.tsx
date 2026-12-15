@@ -6,6 +6,12 @@ import { removeListRow, upsertListRow } from "@/lib/upsert-list-row";
 import { Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
+import {
+  blobUrlWithCacheBust,
+  shouldUploadBlobViaClient,
+  uploadImageViaBlobClient
+} from "@/lib/admin-blob-client-upload";
+import { doctorAvatarBlobPathname } from "@/lib/admin-blob-path";
 import { doctorInitials } from "@/lib/doctor-display";
 
 type DoctorRow = {
@@ -150,6 +156,43 @@ export default function DoctorsAdminPage() {
     setUploading(true);
     setError("");
     try {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        throw new Error("Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.");
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error("Ảnh tối đa 2MB.");
+      }
+
+      if (shouldUploadBlobViaClient()) {
+        const pathname = doctorAvatarBlobPathname(editingId, file.type);
+        const blob = await uploadImageViaBlobClient(
+          pathname,
+          file,
+          JSON.stringify({ scope: "doctor-avatar", doctorId: editingId })
+        );
+        const avatarUrl = blobUrlWithCacheBust(blob.url);
+        const res = await fetch("/api/admin/doctors", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: editingId,
+            fullName: form.fullName,
+            title: form.title,
+            specialty: form.specialty || undefined,
+            description: form.description || undefined,
+            avatarUrl,
+            isActive: form.isActive
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không lưu được ảnh.");
+        setForm((f) => ({ ...f, avatarUrl }));
+        if (data.doctor) {
+          setDoctors((prev) => upsertListRow(prev, data.doctor as DoctorRow));
+        }
+        return;
+      }
+
       const fd = new FormData();
       fd.append("doctorId", editingId);
       fd.append("file", file);
