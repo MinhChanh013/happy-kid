@@ -71,6 +71,7 @@ export async function saveAdminImageFile(
         access: "public",
         contentType: file.type || undefined,
         addRandomSuffix: false,
+        allowOverwrite: true,
         ...blobStoreOptions()
       });
       return `${blob.url}?v=${Date.now()}`;
