@@ -59,13 +59,23 @@ export async function saveAdminImageFile(
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (useVercelBlobRuntime() || process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
-    const blob = await put(`${folder}/${fileName}`, buffer, {
-      access: "public",
-      contentType: file.type || undefined,
-      addRandomSuffix: false,
-      ...blobStoreOptions()
-    });
-    return `${blob.url}?v=${Date.now()}`;
+    try {
+      const blob = await put(`${folder}/${fileName}`, buffer, {
+        access: "public",
+        contentType: file.type || undefined,
+        addRandomSuffix: false,
+        ...blobStoreOptions()
+      });
+      return `${blob.url}?v=${Date.now()}`;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("private store")) {
+        throw new Error(
+          "Blob store đang để Private nhưng ảnh website cần Public. Tạo store Blob mới chọn Access: Public, connect project và Redeploy (không đổi được access sau khi tạo)."
+        );
+      }
+      throw e;
+    }
   }
 
   const relDir = LOCAL_PUBLIC_DIR[folder];
