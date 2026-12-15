@@ -27,13 +27,19 @@ function useVercelBlobRuntime() {
   return Boolean(process.env.VERCEL === "1" && isAdminImageBlobEnabled());
 }
 
-/** OIDC dùng store id; token tĩnh thì SDK đọc BLOB_READ_WRITE_TOKEN. */
-function blobStoreOptions() {
+/** Luôn truyền storeId khi có — giống quickstart Vercel; tránh token cũ trỏ store đã xóa. */
+function blobStoreOptions(): { storeId?: string } {
   const storeId = resolveBlobStoreId();
-  if (storeId && !process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
-    return { storeId };
+  return storeId ? { storeId } : {};
+}
+
+function assertVercelBlobStoreReady() {
+  if (process.env.VERCEL !== "1") return;
+  if (!resolveBlobStoreId()) {
+    throw new Error(
+      "Thiếu BLOB_STORE_ID (hoặc BLOB_READ_WRITE_TOKEN_STORE_ID). Connect store Public mới và Redeploy project."
+    );
   }
-  return {};
 }
 
 export function isVercelBlobUrl(src: string) {
@@ -59,6 +65,7 @@ export async function saveAdminImageFile(
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (useVercelBlobRuntime() || process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    assertVercelBlobStoreReady();
     try {
       const blob = await put(`${folder}/${fileName}`, buffer, {
         access: "public",
@@ -72,6 +79,11 @@ export async function saveAdminImageFile(
       if (msg.includes("private store")) {
         throw new Error(
           "Blob store đang để Private nhưng ảnh website cần Public. Tạo store Blob mới chọn Access: Public, connect project và Redeploy (không đổi được access sau khi tạo)."
+        );
+      }
+      if (msg.toLowerCase().includes("store does not exist")) {
+        throw new Error(
+          "Store Blob không khớp deployment hiện tại. Vào store happy-kid-uploads → Redeploy project (Production), hoặc Revoke token cũ nếu Vercel gợi ý rồi deploy lại."
         );
       }
       throw e;
