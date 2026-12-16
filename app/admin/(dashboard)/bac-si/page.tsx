@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
 import {
   blobUrlWithCacheBust,
-  shouldUploadBlobViaClient,
+  canUseBlobDirectUpload,
   uploadImageViaBlobClient
 } from "@/lib/admin-blob-client-upload";
 import { doctorAvatarBlobPathname } from "@/lib/admin-blob-path";
@@ -163,7 +163,7 @@ export default function DoctorsAdminPage() {
         throw new Error("Ảnh tối đa 2MB.");
       }
 
-      if (shouldUploadBlobViaClient()) {
+      if (await canUseBlobDirectUpload()) {
         const pathname = doctorAvatarBlobPathname(editingId, file.type);
         const blob = await uploadImageViaBlobClient(
           pathname,

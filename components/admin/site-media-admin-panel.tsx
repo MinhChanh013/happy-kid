@@ -9,7 +9,7 @@ import { isUsingDefaultSrc } from "@/lib/site-media";
 import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
 import {
   blobUrlWithCacheBust,
-  shouldUploadBlobViaClient,
+  canUseBlobDirectUpload,
   uploadImageViaBlobClient
 } from "@/lib/admin-blob-client-upload";
 import { siteMediaBlobPathname } from "@/lib/admin-blob-path";
@@ -54,7 +54,7 @@ export function SiteMediaAdminPanel() {
       const item = items.find((i) => i.id === mediaId);
       if (!item) throw new Error("Không tìm thấy mục ảnh.");
 
-      if (shouldUploadBlobViaClient()) {
+      if (await canUseBlobDirectUpload()) {
         const pathname = siteMediaBlobPathname(item.key, file.type);
         const blob = await uploadImageViaBlobClient(
           pathname,
@@ -131,7 +131,7 @@ export function SiteMediaAdminPanel() {
       const caption = newGallery.caption.trim();
       const alt = (newGallery.alt || newGallery.title).trim();
 
-      if (shouldUploadBlobViaClient()) {
+      if (await canUseBlobDirectUpload()) {
         const key = `gallery.custom.${Date.now()}`;
         const pathname = siteMediaBlobPathname(key, file.type);
         const blob = await uploadImageViaBlobClient(

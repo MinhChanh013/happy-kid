@@ -1,14 +1,40 @@
 import type { PutBlobResult } from "@vercel/blob";
 import { upload } from "@vercel/blob/client";
 
-/** Trình duyệt → Blob trực tiếp (nhanh hơn gửi file qua serverless VN → US). */
-export function shouldUploadBlobViaClient() {
+type ProgressCb = (pct: number) => void;
+
+let directUploadCached: boolean | null = null;
+
+function isProductionBrowserHost() {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname;
   return host !== "localhost" && host !== "127.0.0.1";
 }
 
-type ProgressCb = (pct: number) => void;
+/** Chỉ true khi có BLOB_READ_WRITE_TOKEN trên server (OIDC-only → false, dùng API upload). */
+export async function canUseBlobDirectUpload(): Promise<boolean> {
+  if (!isProductionBrowserHost()) return false;
+  if (directUploadCached !== null) return directUploadCached;
+
+  try {
+    const res = await fetch("/api/admin/blob/capabilities");
+    if (!res.ok) {
+      directUploadCached = false;
+      return false;
+    }
+    const data = (await res.json()) as { directUpload?: boolean };
+    directUploadCached = Boolean(data.directUpload);
+    return directUploadCached;
+  } catch {
+    directUploadCached = false;
+    return false;
+  }
+}
+
+/** @deprecated Dùng `canUseBlobDirectUpload()` — OIDC Blob không có RW token. */
+export function shouldUploadBlobViaClient() {
+  return false;
+}
 
 export async function uploadImageViaBlobClient(
   pathname: string,
