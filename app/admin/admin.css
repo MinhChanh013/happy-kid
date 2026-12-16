@@ -2383,6 +2383,28 @@ body.admin-route {
   align-items: center;
 }
 
+.admin-app .clinic-hours-slots__row--doctor {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  gap: 8px;
+}
+
+.admin-app .clinic-hours-slots__times {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-app .clinic-hours-slots__doctor {
+  min-height: 38px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #fafcfe;
+}
+
 .admin-app .clinic-hours-slots__row input {
   min-height: 38px;
   padding: 8px 10px;
@@ -2444,6 +2466,10 @@ body.admin-route {
 
   .admin-app .admin-form-card {
     padding: 18px 14px;
+  }
+
+  .admin-app .clinic-hours-slots__row--doctor {
+    grid-template-columns: 1fr;
   }
 
   .admin-app .doctor-admin-avatar-block {

@@ -6,8 +6,11 @@ import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminWeekNavToolbar } from "@/components/admin/admin-week-nav-toolbar";
 import { ClinicDatePicker } from "@/components/clinic-date-picker";
-import { ClinicHoursSlotsEditor } from "@/components/admin/clinic-hours-slots-editor";
-import { hoursLabelWhenOpeningSlots } from "@/lib/clinic-hours-slots";
+import {
+  ClinicHoursSlotsEditor,
+  type WeekDoctorOption
+} from "@/components/admin/clinic-hours-slots-editor";
+import { hoursLabelWhenOpeningSlots, type ClinicHoursSlot } from "@/lib/clinic-hours-slots";
 import { HOURS_CLOSED_LABEL } from "@/lib/format-clinic-hours-label";
 import {
   addDaysYmd,
@@ -23,12 +26,14 @@ type DayRow = {
   weekday: number;
   isOpen: boolean;
   hoursLabel: string;
+  hoursSlots: ClinicHoursSlot[];
   note: string;
 };
 
 export default function HomeWeekScheduleAdminPage() {
   const [weekStart, setWeekStart] = useState(() => mondayWeekStartYmd());
   const [days, setDays] = useState<DayRow[]>([]);
+  const [doctors, setDoctors] = useState<WeekDoctorOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -74,10 +79,12 @@ export default function HomeWeekScheduleAdminPage() {
       const res = await fetch(`/api/admin/home-week-schedule?weekStart=${weekStart}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được lịch.");
+      setDoctors((data.doctors as WeekDoctorOption[]) ?? []);
       setDays(
         (data.days as DayRow[]).map((d) => ({
           ...d,
           hoursLabel: d.hoursLabel ?? "",
+          hoursSlots: (d.hoursSlots as ClinicHoursSlot[]) ?? [],
           note: d.note ?? ""
         }))
       );
@@ -132,6 +139,7 @@ export default function HomeWeekScheduleAdminPage() {
             weekday: d.weekday,
             isOpen: d.isOpen,
             hoursLabel: d.hoursLabel,
+            hoursSlots: d.hoursSlots,
             note: d.note || null
           }))
         })
@@ -276,20 +284,28 @@ export default function HomeWeekScheduleAdminPage() {
                 <input
                   type="checkbox"
                   checked={day.isOpen}
-                  onChange={(e) =>
-                    updateDay(index, {
-                      isOpen: e.target.checked,
-                      hoursLabel: e.target.checked ? hoursLabelWhenOpeningSlots(day.hoursLabel) : HOURS_CLOSED_LABEL
-                    })
-                  }
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      const opened = hoursLabelWhenOpeningSlots(day.hoursSlots, day.hoursLabel);
+                      updateDay(index, {
+                        isOpen: true,
+                        hoursSlots: opened.slots,
+                        hoursLabel: opened.hoursLabel
+                      });
+                    } else {
+                      updateDay(index, { isOpen: false, hoursLabel: HOURS_CLOSED_LABEL });
+                    }
+                  }}
                 />
                 Mở cửa khám
               </label>
               <label className="field-label">Khung giờ hiển thị</label>
               <ClinicHoursSlotsEditor
+                doctors={doctors}
                 disabled={!day.isOpen}
-                value={day.isOpen ? day.hoursLabel : HOURS_CLOSED_LABEL}
-                onChange={(hoursLabel) => updateDay(index, { hoursLabel })}
+                slots={day.hoursSlots}
+                hoursLabel={day.isOpen ? day.hoursLabel : HOURS_CLOSED_LABEL}
+                onChange={({ slots, hoursLabel }) => updateDay(index, { hoursSlots: slots, hoursLabel })}
               />
               <label className="field-label">Ghi chú (tuỳ chọn)</label>
               <input

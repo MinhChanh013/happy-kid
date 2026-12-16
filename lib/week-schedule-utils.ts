@@ -1,3 +1,5 @@
+import type { ClinicHoursSlotDisplay } from "@/lib/clinic-hours-slots";
+
 const VN_TZ = "Asia/Ho_Chi_Minh";
 
 const weekdayNames = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
@@ -78,6 +80,7 @@ export type HomeWeekDayDto = {
   weekdayName: string;
   isOpen: boolean;
   hoursLabel: string;
+  hourSlots: ClinicHoursSlotDisplay[];
   note: string | null;
   isToday: boolean;
 };

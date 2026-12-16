@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/db";
+import {
+  enrichSlotsWithDoctorNames,
+  resolveDayHoursSlots
+} from "@/lib/clinic-hours-slots";
 import { mockHomeWeekSchedule } from "@/lib/mock-week-schedule";
 import {
   type HomeWeekScheduleDto,
@@ -8,9 +12,23 @@ import {
   weekdayLabel
 } from "@/lib/week-schedule-utils";
 
+async function doctorNameMap() {
+  try {
+    const rows = await prisma.doctor.findMany({
+      where: { isActive: true },
+      select: { id: true, fullName: true },
+      orderBy: { createdAt: "asc" }
+    });
+    return new Map(rows.map((d) => [d.id, d.fullName]));
+  } catch {
+    return new Map<string, string>();
+  }
+}
+
 export async function getHomeWeekSchedule(weekStartYmd?: string): Promise<HomeWeekScheduleDto> {
   const weekStart = weekStartYmd ?? mondayWeekStartYmd();
   const today = formatYmdInVn(new Date());
+  const names = await doctorNameMap();
 
   try {
     const rows = await prisma.homeWeekDay.findMany({
@@ -24,6 +42,8 @@ export async function getHomeWeekSchedule(weekStartYmd?: string): Promise<HomeWe
         weekRangeLabel: formatWeekRangeVn(weekStart),
         days: rows.map((r) => {
           const ymd = r.dayDate.toISOString().slice(0, 10);
+          const baseSlots = resolveDayHoursSlots(r.hoursSlots, r.hoursLabel);
+          const hourSlots = enrichSlotsWithDoctorNames(baseSlots, names);
           return {
             id: r.id,
             dayDate: ymd,
@@ -31,6 +51,7 @@ export async function getHomeWeekSchedule(weekStartYmd?: string): Promise<HomeWe
             weekdayName: weekdayLabel(r.weekday),
             isOpen: r.isOpen,
             hoursLabel: r.hoursLabel,
+            hourSlots,
             note: r.note,
             isToday: ymd === today
           };
@@ -41,5 +62,5 @@ export async function getHomeWeekSchedule(weekStartYmd?: string): Promise<HomeWe
     /* fallback */
   }
 
-  return mockHomeWeekSchedule(weekStart);
+  return mockHomeWeekSchedule(weekStart, names);
 }

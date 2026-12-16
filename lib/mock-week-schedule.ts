@@ -1,4 +1,8 @@
 import {
+  enrichSlotsWithDoctorNames,
+  parseHoursLabelToSlots
+} from "@/lib/clinic-hours-slots";
+import {
   type HomeWeekScheduleDto,
   mondayWeekStartYmd,
   weekdayLabel,
@@ -17,18 +21,24 @@ const demoHours: Record<number, { open: boolean; hours: string }> = {
   6: { open: true, hours: "08:00 – 12:00 · 14:00 – 17:00" }
 };
 
-export function mockHomeWeekSchedule(weekStart?: string): HomeWeekScheduleDto {
+export function mockHomeWeekSchedule(
+  weekStart?: string,
+  doctorNameById: Map<string, string> = new Map()
+): HomeWeekScheduleDto {
   const start = weekStart ?? mondayWeekStartYmd();
   const today = formatYmdInVn(new Date());
 
   const days = weekDayDates(start).map(({ ymd, weekday }) => {
     const cfg = demoHours[weekday];
+    const baseSlots = cfg.open ? parseHoursLabelToSlots(cfg.hours) : [];
+    const hourSlots = enrichSlotsWithDoctorNames(baseSlots, doctorNameById);
     return {
       dayDate: ymd,
       weekday,
       weekdayName: weekdayLabel(weekday),
       isOpen: cfg.open,
       hoursLabel: cfg.hours,
+      hourSlots,
       note: null,
       isToday: ymd === today
     };

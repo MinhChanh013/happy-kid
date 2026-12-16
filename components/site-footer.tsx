@@ -26,10 +26,10 @@ export function SiteFooter() {
         </div>
         <div>
           <h3>Liên kết nhanh</h3>
-          <Link href="/#gioi-thieu">Giới thiệu</Link>
-          <Link href="/#lich-tuan">Lịch khám tuần</Link>
-          <Link href="/#hinh-anh">Hình ảnh phòng khám</Link>
           <Link href="/#bac-si">Đội ngũ bác sĩ</Link>
+          <Link href="/#hinh-anh">Hình ảnh phòng khám</Link>
+          <Link href="/#lich-tuan">Lịch khám tuần</Link>
+          <Link href="/#gioi-thieu">Giới thiệu</Link>
           <Link href="/dat-lich">Đặt lịch khám</Link>
           <Link href="/tra-cuu-lich">Tra cứu lịch hẹn</Link>
         </div>

@@ -181,6 +181,8 @@ model HomeWeekDay {
   weekday    Int
   isOpen     Boolean  @default(true)
   hoursLabel String   @default("")
+  /// [{ start, end, doctorId? }] — ưu tiên hơn hoursLabel khi hiển thị
+  hoursSlots Json?
   note       String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

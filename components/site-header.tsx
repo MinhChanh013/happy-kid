@@ -17,11 +17,12 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { clinic } from "@/lib/clinic";
 
+/** Khớp thứ tự section trên trang chủ: bác sĩ → hình ảnh → lịch tuần → giới thiệu */
 const links: { label: string; href: string; Icon: LucideIcon }[] = [
-  { label: "Giới thiệu", href: "/#gioi-thieu", Icon: Info },
-  { label: "Lịch tuần", href: "/#lich-tuan", Icon: CalendarRange },
-  { label: "Hình ảnh", href: "/#hinh-anh", Icon: Images },
   { label: "Đội ngũ bác sĩ", href: "/#bac-si", Icon: Stethoscope },
+  { label: "Hình ảnh", href: "/#hinh-anh", Icon: Images },
+  { label: "Lịch tuần", href: "/#lich-tuan", Icon: CalendarRange },
+  { label: "Giới thiệu", href: "/#gioi-thieu", Icon: Info },
   { label: "Đặt lịch", href: "/dat-lich", Icon: CalendarDays },
   { label: "Tra cứu lịch", href: "/tra-cuu-lich", Icon: Search },
   { label: "Liên hệ", href: "/#lien-he", Icon: MapPin }
