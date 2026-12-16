@@ -46,11 +46,15 @@ export function clinicMapDirectionsUrl(): string {
 }
 
 export const seoKeywords = [
+  "Happy Kid",
   "Phòng khám nhi Happy Kid",
   "Phòng khám nhi Quy Nhơn",
+  "Phòng khám nhi Quy Nhơn Đông",
+  "Phòng khám nhi Gia Lai",
   "Phòng khám Nhi",
-  "Happy Kid",
   "Nguyễn Hoàng Thế Nhân",
   "Bác sĩ Nguyễn Hoàng Thế Nhân",
-  "Quy Nhơn"
+  "BS Nguyễn Hoàng Thế Nhân",
+  "khám nhi Quy Nhơn",
+  "đặt lịch khám nhi"
 ];

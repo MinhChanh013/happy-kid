@@ -1,32 +1,45 @@
 import type { Metadata } from "next";
 import { clinic, seoKeywords } from "@/lib/clinic";
+import { SEO_LOGO_PATH, SEO_OG_IMAGE_PATH } from "@/lib/seo/assets";
+import { buildDefaultSeoDescription, buildDefaultSeoTitle } from "@/lib/seo/copy";
 
-const defaultDescription = `${clinic.name} tại ${clinic.city} – ${clinic.doctorShort}. Đặt lịch khám nhi trực tuyến, tư vấn tận tâm.`;
+const defaultTitle = buildDefaultSeoTitle();
+const defaultDescription = buildDefaultSeoDescription();
+const ogImage = { url: SEO_OG_IMAGE_PATH, width: 512, height: 512, alt: "Logo Phòng khám nhi Happy Kid" };
 
 export function baseMetadata(overrides: Metadata = {}): Metadata {
-  const titleDefault = `${clinic.name} | ${clinic.doctorShort} – ${clinic.city}`;
   return {
     metadataBase: new URL(clinic.siteUrl),
-    title: { default: titleDefault, template: `%s | Happy Kid – ${clinic.city}` },
+    applicationName: "Happy Kid",
+    title: { default: defaultTitle, template: `%s | Happy Kid – ${clinic.city}` },
     description: defaultDescription,
     keywords: seoKeywords,
     authors: [{ name: clinic.doctorName }],
     robots: { index: true, follow: true },
     alternates: { canonical: "/" },
     icons: {
-      icon: [{ url: "/images/happy-kids-logo.webp", type: "image/webp" }],
-      shortcut: "/images/happy-kids-logo.webp",
-      apple: "/images/happy-kids-logo.webp"
+      icon: [
+        { url: SEO_LOGO_PATH, type: "image/png", sizes: "192x192" },
+        { url: SEO_LOGO_PATH, type: "image/png", sizes: "48x48" }
+      ],
+      shortcut: SEO_LOGO_PATH,
+      apple: SEO_LOGO_PATH
     },
     openGraph: {
       type: "website",
       locale: "vi_VN",
       siteName: clinic.name,
-      title: titleDefault,
+      title: defaultTitle,
       description: defaultDescription,
-      url: clinic.siteUrl
+      url: clinic.siteUrl,
+      images: [ogImage]
     },
-    twitter: { card: "summary_large_image", title: titleDefault, description: defaultDescription },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description: defaultDescription,
+      images: [SEO_OG_IMAGE_PATH]
+    },
     ...overrides
   };
 }

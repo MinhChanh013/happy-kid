@@ -1,5 +1,15 @@
 /* Bổ sung UI — giữ palette xanh/vàng gốc */
 
+.hero-h1-kicker {
+  display: block;
+  margin-bottom: 10px;
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+  color: #5a9ad4;
+}
+
 @theme {
   --font-sans: var(--font-roboto), Roboto, ui-sans-serif, system-ui, sans-serif;
 }

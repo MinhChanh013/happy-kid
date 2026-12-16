@@ -10,13 +10,19 @@ import { getDoctorsForHomePage } from "@/lib/get-doctors-for-home";
 import { getHomeSiteImages } from "@/lib/site-media";
 import { clinic } from "@/lib/clinic";
 import { baseMetadata } from "@/lib/seo/metadata";
+import { buildHomeSeoDescription, buildHomeSeoTitle, doctorPlainName } from "@/lib/seo/copy";
 
 export const revalidate = 60;
 
 export const metadata = baseMetadata({
-  title: `${clinic.name} | ${clinic.city}`,
-  description: `${clinic.name} – ${clinic.doctorShort}. Phòng khám nhi tại ${clinic.city}, đặt lịch khám trực tuyến.`,
-  alternates: { canonical: "/" }
+  title: buildHomeSeoTitle(),
+  description: buildHomeSeoDescription(),
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: buildHomeSeoTitle(),
+    description: buildHomeSeoDescription(),
+    url: clinic.siteUrl
+  }
 });
 
 export default async function HomePage() {
@@ -110,7 +116,9 @@ export default async function HomePage() {
                 Để hành trình lớn khôn của bé luôn <em>được chở che.</em>
               </h2>
               <p>
-                {clinic.name} hướng đến trải nghiệm chăm sóc nhi khoa thân thiện tại {clinic.city}. Đồng hành cùng {clinic.doctorShort} và đội ngũ chuyên môn, ba mẹ có thể chủ động đặt lịch khám trực tuyến.
+                <strong>Happy Kid</strong> ({clinic.name}) tại {clinic.city} — địa chỉ khám nhi uy tín tại {clinic.province}.{" "}
+                {clinic.doctorName} ({doctorPlainName}) và đội ngũ chuyên môn đồng hành cùng ba mẹ; đặt lịch khám trực tuyến
+                ngay trên website.
               </p>
               <ul className="check-list">
                 <li>Dịch vụ khám được quản lý trực tiếp trên hệ thống.</li>
@@ -239,6 +247,7 @@ function HeroCopy() {
         <span /> PHÒNG KHÁM NHI HAPPY KID · QUY NHƠN
       </span>
       <h1>
+        <span className="hero-h1-kicker">Phòng khám nhi Happy Kid · Quy Nhơn Đông</span>
         Chăm sóc tận tâm
         <br />
         <em>cho từng bước</em>
@@ -246,7 +255,8 @@ function HeroCopy() {
         khôn lớn của bé.
       </h1>
       <p>
-        {clinic.doctorShort} và đội ngũ nhi khoa đồng hành cùng ba mẹ tại {clinic.city}. Đặt lịch khám trực tuyến nhanh chóng, thuận tiện.
+        Bác sĩ {doctorPlainName} và đội ngũ nhi khoa Happy Kid đồng hành cùng ba mẹ tại {clinic.city}, {clinic.province}. Đặt
+        lịch khám trực tuyến nhanh chóng, thuận tiện.
       </p>
       <div className="hero-actions">
         <Link className="button button-yellow" href="/dat-lich">

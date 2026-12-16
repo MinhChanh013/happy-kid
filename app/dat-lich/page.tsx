@@ -7,7 +7,8 @@ export const revalidate = 60;
 
 export const metadata = baseMetadata({
   title: "Đặt lịch khám",
-  description: "Đặt lịch khám nhi tại Phòng khám nhi Happy Kid, Quy Nhơn. Bác sĩ Nguyễn Hoàng Thế Nhân.",
+  description:
+    "Đặt lịch khám nhi Happy Kid tại Quy Nhơn Đông, Gia Lai. Bác sĩ Nguyễn Hoàng Thế Nhân — chọn dịch vụ, bác sĩ và khung giờ.",
   alternates: { canonical: "/dat-lich" }
 });
 

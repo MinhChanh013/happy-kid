@@ -19,7 +19,10 @@ export function SiteFooter() {
               <small>PHÒNG KHÁM CHUYÊN KHOA NHI</small>
             </span>
           </div>
-          <p>Đồng hành cùng ba mẹ trên hành trình chăm sóc sức khỏe và sự phát triển của bé.</p>
+          <p>
+            Phòng khám nhi Happy Kid – {clinic.city}, {clinic.province}. {clinic.doctorName}. Đồng hành cùng ba mẹ trên hành
+            trình chăm sóc sức khỏe và sự phát triển của bé.
+          </p>
         </div>
         <div>
           <h3>Liên kết nhanh</h3>
