@@ -8,6 +8,7 @@ import {
   type ClinicHoursSlot
 } from "@/lib/clinic-hours-slots";
 import { HOURS_CLOSED_LABEL } from "@/lib/format-clinic-hours-label";
+import { ensureHomeWeekHoursSlotsColumn } from "@/lib/ensure-home-week-hours-slots-column";
 import { prisma } from "@/lib/db";
 import { weekDayDates } from "@/lib/week-schedule-utils";
 import { requireAdminApi } from "@/lib/require-admin-api";
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
   }
 
   try {
+    await ensureHomeWeekHoursSlotsColumn();
     const [rows, doctors] = await Promise.all([
       prisma.homeWeekDay.findMany({
         where: { weekStart: toDate(weekStart) },
@@ -110,8 +112,17 @@ export async function GET(request: Request) {
       note: null as string | null
     }));
     return NextResponse.json({ weekStart, days: template, doctors: doctorOptions, isNew: true });
-  } catch {
-    return NextResponse.json({ error: "Không kết nối được database." }, { status: 503 });
+  } catch (e) {
+    console.error("[home-week-schedule GET]", e);
+    const detail = e instanceof Error ? e.message : "unknown";
+    const migrationHint =
+      detail.includes("hoursSlots") || detail.includes("HomeWeekDay")
+        ? " Chạy migration: ALTER TABLE \"HomeWeekDay\" ADD COLUMN IF NOT EXISTS \"hoursSlots\" JSONB;"
+        : "";
+    return NextResponse.json(
+      { error: `Không kết nối được database hoặc thiếu schema.${migrationHint}` },
+      { status: 503 }
+    );
   }
 }
 
@@ -119,6 +130,7 @@ export async function PUT(request: Request) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
   try {
+    await ensureHomeWeekHoursSlotsColumn();
     const body = saveSchema.parse(await request.json());
     const weekStartDate = toDate(body.weekStart);
 

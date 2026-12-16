@@ -1,3 +1,4 @@
+import { ensureHomeWeekHoursSlotsColumn } from "@/lib/ensure-home-week-hours-slots-column";
 import { prisma } from "@/lib/db";
 import {
   enrichSlotsWithDoctorNames,
@@ -31,6 +32,7 @@ export async function getHomeWeekSchedule(weekStartYmd?: string): Promise<HomeWe
   const names = await doctorNameMap();
 
   try {
+    await ensureHomeWeekHoursSlotsColumn();
     const rows = await prisma.homeWeekDay.findMany({
       where: { weekStart: new Date(`${weekStart}T12:00:00.000Z`) },
       orderBy: { dayDate: "asc" }
