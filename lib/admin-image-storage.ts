@@ -12,6 +12,10 @@ const LOCAL_PUBLIC_DIR: Record<AdminImageFolder, string> = {
 };
 
 /** Store id from dashboard (OIDC) — có thể prefix tuỳ cấu hình connection. */
+export function resolveBlobReadWriteToken(): string | undefined {
+  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || undefined;
+}
+
 export function resolveBlobStoreId(): string | undefined {
   const id =
     process.env.BLOB_STORE_ID?.trim() ||

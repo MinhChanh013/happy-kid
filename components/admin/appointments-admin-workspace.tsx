@@ -8,21 +8,13 @@ import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { exportAppointmentsExcel } from "@/lib/export-appointments-excel";
 import { APPOINTMENT_STATUS_OPTIONS } from "@/lib/appointment-status";
 import type { AdminTodayAppointmentRow } from "@/lib/admin-appointments";
+import { thisMonthRangeYmd, thisWeekRangeYmd, todayRangeYmd } from "@/lib/admin-filter-date-ranges";
 import { formatYmdInVn } from "@/lib/week-schedule-utils";
 import { TodayAppointmentsTable } from "@/components/admin/today-appointments-table";
 
 type DoctorOption = { id: string; name: string };
 
 const todayYmd = () => formatYmdInVn(new Date());
-
-function shiftYmd(ymd: string, days: number) {
-  const [y, m, d] = ymd.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
-  const yy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
 
 export function AppointmentsAdminWorkspace() {
   const [fromYmd, setFromYmd] = useState(todayYmd);
@@ -134,10 +126,7 @@ export function AppointmentsAdminWorkspace() {
     setQuery("");
   }
 
-  function preset(daysBack: number, daysForward = 0) {
-    const t = todayYmd();
-    const from = daysBack === 0 ? t : shiftYmd(t, -daysBack);
-    const to = daysForward === 0 ? t : shiftYmd(t, daysForward);
+  function applyDateRange(from: string, to: string) {
     setDraftFrom(from);
     setDraftTo(to);
     setDraftStatusKey("all");
@@ -148,6 +137,21 @@ export function AppointmentsAdminWorkspace() {
     setQuery("");
     setFromYmd(from);
     setToYmd(to);
+  }
+
+  function presetToday() {
+    const { from, to } = todayRangeYmd();
+    applyDateRange(from, to);
+  }
+
+  function presetThisWeek() {
+    const { from, to } = thisWeekRangeYmd();
+    applyDateRange(from, to);
+  }
+
+  function presetThisMonth() {
+    const { from, to } = thisMonthRangeYmd();
+    applyDateRange(from, to);
   }
 
   function patchRow(id: string, patch: Partial<AdminTodayAppointmentRow>) {
@@ -251,14 +255,14 @@ export function AppointmentsAdminWorkspace() {
           onReset={resetFilters}
           extraActions={
             <>
-              <button type="button" className="admin-action" onClick={() => preset(0)}>
+              <button type="button" className="admin-action" onClick={presetToday}>
                 Hôm nay
               </button>
-              <button type="button" className="admin-action" onClick={() => preset(6)}>
-                7 ngày qua
+              <button type="button" className="admin-action" onClick={presetThisWeek}>
+                Tuần này
               </button>
-              <button type="button" className="admin-action" onClick={() => preset(29)}>
-                30 ngày qua
+              <button type="button" className="admin-action" onClick={presetThisMonth}>
+                Tháng này
               </button>
             </>
           }

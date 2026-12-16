@@ -32,7 +32,7 @@ export function mondayWeekStartYmd(ref: Date = new Date()): string {
   return formatYmdFromUtcDate(d);
 }
 
-function formatYmdFromUtcDate(d: Date): string {
+export function formatYmdFromUtcDate(d: Date): string {
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   const day = String(d.getUTCDate()).padStart(2, "0");

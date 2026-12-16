@@ -27,10 +27,11 @@ export function AdminFilterRangePicker({ from, to, onChange, id }: Props) {
     <RangePicker
       id={id}
       className="admin-filter-range-picker"
-      popupClassName="clinic-date-picker-popup"
+      popupClassName="clinic-date-picker-popup admin-range-picker-popup"
+      placement="bottomLeft"
       value={value}
       onChange={(dates) => {
-        if (!dates?.[0] || !dates[1]) return;
+        if (!dates?.[0] || !dates?.[1]) return;
         onChange(dates[0].format("YYYY-MM-DD"), dates[1].format("YYYY-MM-DD"));
       }}
       format="DD/MM/YYYY"
@@ -38,6 +39,7 @@ export function AdminFilterRangePicker({ from, to, onChange, id }: Props) {
       inputReadOnly
       size="middle"
       style={{ width: "100%" }}
+      getPopupContainer={(node) => (node.parentElement as HTMLElement | null) ?? document.body}
     />
   );
 }

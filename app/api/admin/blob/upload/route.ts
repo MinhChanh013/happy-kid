@@ -2,6 +2,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAllowedAdminImagePathname } from "@/lib/admin-blob-path";
+import { resolveBlobReadWriteToken } from "@/lib/admin-image-storage";
 import { SITE_IMAGE_MAX_BYTES } from "@/lib/save-site-image";
 import { requireAdminApi } from "@/lib/require-admin-api";
 
@@ -17,8 +18,20 @@ const payloadSchema = z.object({
 export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
 
+  const blobToken = resolveBlobReadWriteToken();
+  if (!blobToken) {
+    return NextResponse.json(
+      {
+        error:
+          "Chưa có BLOB_READ_WRITE_TOKEN trên server. Vào Vercel → Storage → Blob → Connect store Public tới project, kiểm tra biến môi trường, rồi Redeploy."
+      },
+      { status: 503 }
+    );
+  }
+
   try {
     const jsonResponse = await handleUpload({
+      token: blobToken,
       body,
       request,
       onBeforeGenerateToken: async (pathname, clientPayload) => {

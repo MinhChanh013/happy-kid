@@ -1693,6 +1693,7 @@ body.admin-route {
 /* Split layout (dịch vụ) */
 
 .admin-app .admin-split {
+  display: grid;
   gap: 20px;
   grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
   width: 100%;
@@ -1717,6 +1718,16 @@ body.admin-route {
 .admin-app .admin-form-card {
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-shadow);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-app .admin-form-card input,
+.admin-app .admin-form-card textarea,
+.admin-app .admin-form-card select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .admin-app .admin-form-card input,
@@ -2147,6 +2158,13 @@ body.admin-route {
 
   .admin-app__content {
     padding: 20px 16px 40px;
+    overflow-x: hidden;
+  }
+
+  .admin-app .admin-panel {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .admin-app .stats-grid {
@@ -2320,7 +2338,50 @@ body.admin-route {
   }
 }
 
+/* RangePicker — một cột trên mobile, tránh lịch trôi ra ngoài màn hình */
 @media (max-width: 640px) {
+  .admin-range-picker-popup.clinic-date-picker-popup .ant-picker-panels {
+    flex-direction: column !important;
+  }
+
+  .admin-range-picker-popup.clinic-date-picker-popup .ant-picker-panel-container {
+    max-width: calc(100vw - 32px) !important;
+    margin-inline: auto;
+  }
+
+  .admin-range-picker-popup.clinic-date-picker-popup .ant-picker-range-arrow {
+    display: none;
+  }
+
+  .admin-app .admin-filters__field .ant-picker-dropdown {
+    inset-inline-start: 0 !important;
+    max-width: 100%;
+  }
+
+  .admin-app .admin-filters {
+    padding: 16px 14px;
+    overflow: hidden;
+  }
+
+  .admin-app .admin-form-card {
+    padding: 18px 14px;
+  }
+
+  .admin-app .doctor-admin-avatar-block {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-app .admin-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-app .admin-form-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+
   .admin-app .admin-filters__grid {
     grid-template-columns: 1fr;
   }
