@@ -1000,8 +1000,9 @@
 
 .week-schedule-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
 }
 
 .week-day-card {
@@ -1009,11 +1010,12 @@
   background: #fff;
   border: 1px solid #e3ecf2;
   border-radius: 16px;
-  padding: 16px 14px 14px;
-  min-height: 168px;
+  padding: 14px 12px 12px;
+  min-height: 200px;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
 }
 
@@ -1062,20 +1064,91 @@
   border-radius: 999px;
 }
 
-.week-day-hours {
+.week-day-slots {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 88px;
+}
+
+.week-day-slots--closed,
+.week-day-slots--empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  margin-top: 6px;
+  border-radius: 12px;
+  border: 1px dashed #dde6ee;
+  background: #f8fafc;
+}
+
+.week-day-slots__closed-label,
+.week-day-slots--empty span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #8b9cab;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.week-day-slot {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #344c61;
-  margin: 4px 0 0;
-  line-height: 1.35;
-  flex: 1;
+  padding: 8px 9px;
+  border-radius: 11px;
+  border: 1px solid #e0ecf5;
+  background: linear-gradient(180deg, #f7fbfe 0%, #f2f8fc 100%);
 }
 
-.week-day-hours__line {
+.week-day-card.is-open .week-day-slot {
+  border-color: #d4e8f6;
+}
+
+.week-day-slot__time {
   display: block;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  color: #2b5679;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.week-day-slot__dash {
+  margin: 0 3px;
+  opacity: 0.65;
+  font-weight: 700;
+}
+
+.week-day-slot__doctor {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a6278;
+  line-height: 1.35;
+}
+
+.week-day-slot__doctor svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--blue);
+  opacity: 0.85;
+}
+
+.week-day-slot__doctor--muted {
+  color: #8fa0b0;
+  font-weight: 500;
+  font-style: italic;
 }
 
 .week-day-note {
@@ -1204,19 +1277,28 @@
   padding: 10px 12px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .week-schedule-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 760px) {
   .week-schedule-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .week-day-card {
-    min-height: 150px;
+    min-height: 180px;
+  }
+
+  .week-day-slot__time {
+    font-size: 13px;
+  }
+
+  .week-day-slot__doctor {
+    font-size: 12px;
   }
 
   .week-admin-grid {

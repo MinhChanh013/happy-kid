@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarDays, Clock3, Moon } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, Moon, Stethoscope } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 import type { HomeWeekScheduleDto } from "@/lib/week-schedule-utils";
-import { displayHourSlotLines } from "@/lib/clinic-hours-slots";
+import type { ClinicHoursSlotDisplay } from "@/lib/clinic-hours-slots";
 import { formatFullDateSlashVn } from "@/lib/week-schedule-utils";
 
 export function WeekScheduleBoard({ schedule }: { schedule: HomeWeekScheduleDto }) {
@@ -26,17 +26,13 @@ export function WeekScheduleBoard({ schedule }: { schedule: HomeWeekScheduleDto 
             >
               <header className="week-day-head">
                 <span className="week-day-name">{day.weekdayName}</span>
-                <span className="week-day-date">{formatFullDateSlashVn(day.dayDate)}</span>
+                <time className="week-day-date" dateTime={day.dayDate}>
+                  {formatFullDateSlashVn(day.dayDate)}
+                </time>
               </header>
-              {day.isToday && <span className="week-today-pill">Hôm nay</span>}
-              <div className="week-day-hours">
-                {displayHourSlotLines(day.hourSlots, day.isOpen).map((line) => (
-                  <span key={line} className="week-day-hours__line">
-                    {line}
-                  </span>
-                ))}
-              </div>
-              {day.note && <p className="week-day-note">{day.note}</p>}
+              {day.isToday ? <span className="week-today-pill">Hôm nay</span> : null}
+              <WeekDaySlots slots={day.hourSlots} isOpen={day.isOpen} />
+              {day.note ? <p className="week-day-note">{day.note}</p> : null}
               <footer className="week-day-foot">
                 {day.isOpen ? (
                   <span className="week-status week-status-open">Đang mở lịch</span>
@@ -60,6 +56,48 @@ export function WeekScheduleBoard({ schedule }: { schedule: HomeWeekScheduleDto 
         </div>
       </Reveal>
     </div>
+  );
+}
+
+function WeekDaySlots({ slots, isOpen }: { slots: ClinicHoursSlotDisplay[]; isOpen: boolean }) {
+  if (!isOpen) {
+    return (
+      <div className="week-day-slots week-day-slots--closed" aria-label="Nghỉ khám">
+        <span className="week-day-slots__closed-label">Nghỉ khám</span>
+      </div>
+    );
+  }
+
+  if (slots.length === 0) {
+    return (
+      <div className="week-day-slots week-day-slots--empty">
+        <span>Đang cập nhật giờ</span>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="week-day-slots">
+      {slots.map((slot, index) => (
+        <li className="week-day-slot" key={`${slot.start}-${slot.end}-${index}`}>
+          <span className="week-day-slot__time">
+            {slot.start}
+            <span className="week-day-slot__dash" aria-hidden>
+              –
+            </span>
+            {slot.end}
+          </span>
+          {slot.doctorName?.trim() ? (
+            <span className="week-day-slot__doctor">
+              <Stethoscope size={12} aria-hidden />
+              {slot.doctorName.trim()}
+            </span>
+          ) : (
+            <span className="week-day-slot__doctor week-day-slot__doctor--muted">Chưa gán bác sĩ</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

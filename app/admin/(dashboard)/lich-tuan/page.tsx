@@ -270,7 +270,9 @@ export default function HomeWeekScheduleAdminPage() {
           <Loader2 className="spin" size={18} /> Đang tải...
         </div>
       ) : (
-        <div className={`week-admin-grid${refreshing ? " admin-table-refreshing" : ""}`}>
+        <div
+          className={`week-admin-grid week-admin-grid--home-week${refreshing ? " admin-table-refreshing" : ""}`}
+        >
           {visibleDays.length === 0 ? (
             <p className="admin-muted">Không có ngày nào khớp bộ lọc — thử đổi tiêu chí.</p>
           ) : null}

@@ -1770,6 +1770,17 @@ body.admin-route {
   gap: 14px;
 }
 
+/* Lịch tuần trang chủ — ít cột hơn để khung giờ + bác sĩ rộng trên desktop */
+.admin-app .week-admin-grid--home-week {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1280px) {
+  .admin-app .week-admin-grid--home-week {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .admin-app .week-admin-day {
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-shadow);
@@ -2384,33 +2395,48 @@ body.admin-route {
 }
 
 .admin-app .clinic-hours-slots__row--doctor {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
-  gap: 8px;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 8px 10px;
+  align-items: start;
+  padding: 10px 10px 10px 12px;
+  background: #f6fafd;
+  border: 1px solid #e4edf4;
+  border-radius: 12px;
 }
 
 .admin-app .clinic-hours-slots__times {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(4.75rem, 1fr) auto minmax(4.75rem, 1fr);
   gap: 6px;
   align-items: center;
+  grid-column: 1;
+  grid-row: 1;
+  max-width: 240px;
 }
 
 .admin-app .clinic-hours-slots__doctor {
-  min-height: 38px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 40px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border: 1px solid #dce5ec;
   border-radius: 10px;
-  font-size: 13px;
-  background: #fafcfe;
+  font-size: 14px;
+  background: #fff;
 }
 
 .admin-app .clinic-hours-slots__row input {
-  min-height: 38px;
+  min-height: 40px;
+  min-width: 0;
   padding: 8px 10px;
   border: 1px solid #dce5ec;
   border-radius: 10px;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: #fff;
 }
 
 .admin-app .clinic-hours-slots__sep {
@@ -2419,11 +2445,14 @@ body.admin-route {
 }
 
 .admin-app .clinic-hours-slots__remove {
+  grid-column: 2;
+  grid-row: 1;
   border: 0;
-  background: #f3f7fa;
-  border-radius: 8px;
-  width: 36px;
-  height: 36px;
+  background: #fff;
+  border: 1px solid #e8eef3;
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   color: #8b4d52;
@@ -2469,7 +2498,24 @@ body.admin-route {
   }
 
   .admin-app .clinic-hours-slots__row--doctor {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+  }
+
+  .admin-app .clinic-hours-slots__times {
+    max-width: none;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .admin-app .clinic-hours-slots__remove {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .admin-app .clinic-hours-slots__doctor {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .admin-app .doctor-admin-avatar-block {
