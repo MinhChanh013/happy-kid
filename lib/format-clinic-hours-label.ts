@@ -1,5 +1,5 @@
 export const HOURS_CLOSED_LABEL = "Nghỉ khám";
-export const HOURS_DEFAULT_OPEN_LABEL = "08:00 – 11:30";
+export const HOURS_DEFAULT_OPEN_LABEL = "08:00 – 12:00 · 14:00 – 17:00";
 
 /** Khi bật mở cửa: bỏ nhãn nghỉ, dùng mặc định nếu trống hoặc đang là “Nghỉ khám”. */
 export function hoursLabelWhenOpening(current: string): string {

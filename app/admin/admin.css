@@ -1722,12 +1722,29 @@ body.admin-route {
   box-sizing: border-box;
 }
 
-.admin-app .admin-form-card input,
+.admin-app .admin-form-card input:not([type="checkbox"]):not([type="radio"]),
 .admin-app .admin-form-card textarea,
 .admin-app .admin-form-card select {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+}
+
+.admin-app .admin-form-card .admin-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: none;
+  margin-top: 12px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.admin-app .admin-form-card .admin-check input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
 }
 
 .admin-app .admin-form-card input,
@@ -2336,6 +2353,68 @@ body.admin-route {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+}
+
+.admin-range-picker-popup.clinic-date-picker-popup .ant-picker-header {
+  display: flex;
+  align-items: center;
+}
+
+.admin-range-picker-popup.clinic-date-picker-popup .ant-picker-header button {
+  visibility: visible;
+  min-width: 1.5rem;
+}
+
+.admin-range-picker-popup.clinic-date-picker-popup .ant-picker-panel-container {
+  overflow: visible;
+}
+
+.admin-app .clinic-hours-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.admin-app .clinic-hours-slots__row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-app .clinic-hours-slots__row input {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.admin-app .clinic-hours-slots__sep {
+  color: #6a8196;
+  font-weight: 700;
+}
+
+.admin-app .clinic-hours-slots__remove {
+  border: 0;
+  background: #f3f7fa;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #8b4d52;
+  cursor: pointer;
+}
+
+.admin-app .clinic-hours-slots__remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-app .clinic-hours-slots__hint {
+  margin: 4px 0 0;
 }
 
 /* RangePicker — một cột trên mobile, tránh lịch trôi ra ngoài màn hình */

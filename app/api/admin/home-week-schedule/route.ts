@@ -10,7 +10,7 @@ const daySchema = z.object({
   dayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   weekday: z.number().int().min(0).max(6),
   isOpen: z.boolean(),
-  hoursLabel: z.string().trim().max(80),
+  hoursLabel: z.string().trim().max(240),
   note: z.string().trim().max(200).optional().nullable()
 });
 
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       dayDate: ymd,
       weekday,
       isOpen: weekday !== 0 && weekday !== 3,
-      hoursLabel: weekday !== 0 && weekday !== 3 ? "08:00 – 11:30" : "Nghỉ khám",
+      hoursLabel: weekday !== 0 && weekday !== 3 ? "08:00 – 12:00 · 14:00 – 17:00" : "Nghỉ khám",
       note: null as string | null
     }));
     return NextResponse.json({ weekStart, days: template, isNew: true });

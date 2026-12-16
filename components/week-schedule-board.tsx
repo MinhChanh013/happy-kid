@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, CalendarDays, Clock3, Moon } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 import type { HomeWeekScheduleDto } from "@/lib/week-schedule-utils";
+import { displayHourLines } from "@/lib/clinic-hours-slots";
 import { formatFullDateSlashVn } from "@/lib/week-schedule-utils";
 
 export function WeekScheduleBoard({ schedule }: { schedule: HomeWeekScheduleDto }) {
@@ -28,7 +29,13 @@ export function WeekScheduleBoard({ schedule }: { schedule: HomeWeekScheduleDto 
                 <span className="week-day-date">{formatFullDateSlashVn(day.dayDate)}</span>
               </header>
               {day.isToday && <span className="week-today-pill">Hôm nay</span>}
-              <p className="week-day-hours">{day.hoursLabel || (day.isOpen ? "Đang cập nhật giờ" : "Nghỉ khám")}</p>
+              <div className="week-day-hours">
+                {displayHourLines(day.hoursLabel, day.isOpen).map((line) => (
+                  <span key={line} className="week-day-hours__line">
+                    {line}
+                  </span>
+                ))}
+              </div>
               {day.note && <p className="week-day-note">{day.note}</p>}
               <footer className="week-day-foot">
                 {day.isOpen ? (

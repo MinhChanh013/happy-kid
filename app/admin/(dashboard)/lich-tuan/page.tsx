@@ -6,11 +6,9 @@ import { AdminFilterToolbar } from "@/components/admin/admin-filter-toolbar";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminWeekNavToolbar } from "@/components/admin/admin-week-nav-toolbar";
 import { ClinicDatePicker } from "@/components/clinic-date-picker";
-import {
-  formatHoursLabelInput,
-  HOURS_CLOSED_LABEL,
-  hoursLabelWhenOpening
-} from "@/lib/format-clinic-hours-label";
+import { ClinicHoursSlotsEditor } from "@/components/admin/clinic-hours-slots-editor";
+import { hoursLabelWhenOpeningSlots } from "@/lib/clinic-hours-slots";
+import { HOURS_CLOSED_LABEL } from "@/lib/format-clinic-hours-label";
 import {
   addDaysYmd,
   formatFullDateSlashVn,
@@ -281,21 +279,17 @@ export default function HomeWeekScheduleAdminPage() {
                   onChange={(e) =>
                     updateDay(index, {
                       isOpen: e.target.checked,
-                      hoursLabel: e.target.checked ? hoursLabelWhenOpening(day.hoursLabel) : HOURS_CLOSED_LABEL
+                      hoursLabel: e.target.checked ? hoursLabelWhenOpeningSlots(day.hoursLabel) : HOURS_CLOSED_LABEL
                     })
                   }
                 />
                 Mở cửa khám
               </label>
               <label className="field-label">Khung giờ hiển thị</label>
-              <input
-                value={day.isOpen ? day.hoursLabel : HOURS_CLOSED_LABEL}
+              <ClinicHoursSlotsEditor
                 disabled={!day.isOpen}
-                placeholder="08:00 – 11:30"
-                inputMode="numeric"
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => updateDay(index, { hoursLabel: formatHoursLabelInput(e.target.value) })}
+                value={day.isOpen ? day.hoursLabel : HOURS_CLOSED_LABEL}
+                onChange={(hoursLabel) => updateDay(index, { hoursLabel })}
               />
               <label className="field-label">Ghi chú (tuỳ chọn)</label>
               <input

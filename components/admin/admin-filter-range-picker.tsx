@@ -39,7 +39,7 @@ export function AdminFilterRangePicker({ from, to, onChange, id }: Props) {
       inputReadOnly
       size="middle"
       style={{ width: "100%" }}
-      getPopupContainer={(node) => (node.parentElement as HTMLElement | null) ?? document.body}
+      getPopupContainer={() => document.body}
     />
   );
 }

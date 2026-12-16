@@ -1063,12 +1063,19 @@
 }
 
 .week-day-hours {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: 14px;
   font-weight: 700;
   color: #344c61;
   margin: 4px 0 0;
   line-height: 1.35;
   flex: 1;
+}
+
+.week-day-hours__line {
+  display: block;
 }
 
 .week-day-note {
